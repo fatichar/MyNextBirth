@@ -7,7 +7,12 @@ import {
   lifeProfiles,
   species as contentSpecies,
 } from "@/content/life-profiles";
-import type { ContentLifeProfile, ContentStage } from "@/lib/content-types";
+import {
+  stripIllustrationCues,
+  type ContentLifeProfile,
+  type ContentStage,
+} from "@/lib/content-types";
+import type { ProductId } from "@/content/products";
 import type { LifeProfileFull } from "@/lib/journey-service";
 
 const profileBySlug = new Map<string, ContentLifeProfile>(
@@ -19,6 +24,40 @@ for (const p of lifeProfiles) {
   for (const s of p.stages) {
     stageByProfileAndSlug.set(`${p.slug}::${s.slug}`, s);
   }
+}
+
+const MEAT_BY_SPECIES: Record<string, ProductId[]> = {
+  chicken: ["chicken"],
+  pig: ["pork"],
+  sheep: ["lamb"],
+  goat: ["lamb"],
+  cattle: ["beef"],
+};
+
+/**
+ * Products whose consumption creates this life — explicit in content, or
+ * derived from relevance tags. Used to show the viewer the causal link.
+ */
+export function productsForProfile(p: ContentLifeProfile): ProductId[] {
+  if (p.products) return p.products;
+  const tags = new Set(p.relevanceTags ?? []);
+  const out = new Set<ProductId>();
+  if (tags.has("diet.dairy") || tags.has("labor.dairy")) out.add("dairy");
+  if (tags.has("diet.eggs")) out.add("eggs");
+  if (tags.has("diet.fish") || tags.has("labor.fishing")) {
+    out.add("fish");
+    out.add("shrimp");
+  }
+  if (tags.has("labor.poultry")) {
+    out.add("chicken");
+    out.add("eggs");
+  }
+  if (tags.has("diet.meat") || tags.has("labor.slaughter") || tags.has("labor.butcher")) {
+    for (const m of MEAT_BY_SPECIES[p.speciesSlug] ?? ["chicken", "pork", "beef", "lamb"]) {
+      out.add(m);
+    }
+  }
+  return Array.from(out);
 }
 
 export function getContentProfile(slug: string): ContentLifeProfile | undefined {
@@ -81,8 +120,10 @@ export function hydrateLifeProfileFromSource(
       ...stage,
       title: cs.title,
       sortOrder: cs.sortOrder,
-      description: cs.description,
+      description: stripIllustrationCues(cs.description),
       textOnlyVersion: cs.textOnlyVersion ?? null,
+      escape: cs.escape ?? null,
+      encounter: cs.encounter ?? null,
       transcript: cs.transcript ?? null,
       sensitivityNote: null,
       isIntense: cs.isIntense ?? stage.isIntense,
@@ -107,6 +148,8 @@ export function hydrateLifeProfileFromSource(
     geographicHint: content.geographicHint ?? profile.geographicHint,
     sensitivityNote: null,
     isDraftContent: false,
+    products: productsForProfile(content),
+    contentVersion: content.contentVersion ?? 1,
     stages: stages.sort((a, b) => a.sortOrder - b.sortOrder),
   };
 }

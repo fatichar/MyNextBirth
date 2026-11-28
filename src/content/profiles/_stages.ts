@@ -1,3 +1,5 @@
+import type { ContentStage } from "@/lib/content-types";
+
 /**
  * Shared stage builders used by the per-profile content files.
  * Narrative text: second person. Lines starting with "Illustration cue:" are
@@ -246,4 +248,12 @@ export function wildStages(
       sources: [],
     },
   ];
+}
+
+/** Attach escape moments / encounters to stages by slug. */
+export function withInteractions<T extends { slug: string }>(
+  stages: T[],
+  interactions: Record<string, Pick<ContentStage, "escape" | "encounter">>
+): (T & Pick<ContentStage, "escape" | "encounter">)[] {
+  return stages.map((s) => ({ ...s, ...(interactions[s.slug] ?? {}) }));
 }

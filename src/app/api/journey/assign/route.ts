@@ -5,6 +5,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { getServerEnv } from "@/lib/env";
 import { getClientIp } from "@/lib/request-meta";
 import { logger } from "@/lib/logger";
+import type { Encounter, EscapeMoment } from "@/lib/content-types";
 
 function serializeAssigned(assigned: {
   id: string;
@@ -18,7 +19,10 @@ function serializeAssigned(assigned: {
   isDraftContent: boolean;
   earthType: string;
   species: { slug: string; name: string; category: string };
+  products?: string[];
   stages: Array<{
+    escape?: EscapeMoment | null;
+    encounter?: Encounter | null;
     id: string;
     slug: string;
     title: string;
@@ -66,7 +70,10 @@ function serializeAssigned(assigned: {
       name: assigned.species.name,
       category: assigned.species.category,
     },
+    products: assigned.products ?? [],
     stages: assigned.stages.map((s) => ({
+      escape: s.escape ?? null,
+      encounter: s.encounter ?? null,
       id: s.id,
       slug: s.slug,
       title: s.title,

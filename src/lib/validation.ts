@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AGE_BRACKET_IDS, PRODUCTS } from "@/content/products";
 
 export const earthTypeSchema = z.enum(["EXISTING", "VEGAN"]);
 
@@ -11,7 +12,19 @@ export const startJourneySchema = z.object({
   utmTerm: z.string().max(200).optional().nullable(),
   dnt: z.boolean().optional(),
   deviceClass: z.enum(["mobile", "tablet", "desktop"]).optional().nullable(),
+  ref: z.string().regex(/^[A-Za-z0-9_-]{8,32}$/).optional().nullable(),
 });
+
+export const shareTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{8,32}$/);
+
+/** Weekly servings per product, bounded by each slider's max. */
+export const consumptionSchema = z
+  .object(
+    Object.fromEntries(
+      PRODUCTS.map((p) => [p.id, z.number().min(0).max(p.max).optional()])
+    ) as Record<string, z.ZodOptional<z.ZodNumber>>
+  )
+  .strict();
 
 export const earthChoiceSchema = z.object({
   journeyPublicId: z.string().uuid(),
@@ -24,10 +37,12 @@ const multiWithNone = (values: [string, ...string[]], max: number) =>
   z.array(z.enum(values as [string, ...string[]])).min(1).max(max);
 
 export const lifestyleAnswersSchema = z.object({
-  diet: multiWithNone(
-    ["dairy", "eggs", "chicken", "beef", "pork", "lamb", "fish", "none"],
-    8
-  ),
+  diet: z
+    .array(z.enum(["dairy", "eggs", "chicken", "beef", "pork", "lamb", "fish", "none"]))
+    .max(8)
+    .default([]),
+  consumption: consumptionSchema.optional(),
+  ageBracket: z.enum(AGE_BRACKET_IDS).optional(),
   materials: multiWithNone(["leather", "wool", "silk", "fur", "none"], 5),
   entertainment: multiWithNone(
     ["zoo", "aquarium", "racing", "carriage", "none"],
@@ -77,5 +92,40 @@ export const finalChoiceSchema = z.object({
 
 export const pageVisitSchema = z.object({
   path: z.string().max(500),
+  clientEventId: z.string().max(100).optional(),
+});
+
+export const commitSchema = z.object({
+  journeyPublicId: z.string().uuid(),
+  consumption: consumptionSchema,
+  tryFor30Days: z.boolean(),
+  clientEventId: z.string().max(100).optional(),
+});
+
+export const shareEventSchema = z.object({
+  token: shareTokenSchema,
+  method: z.enum(["native", "native_file", "copy", "whatsapp"]),
+});
+
+export const shareVisitSchema = z.object({ token: shareTokenSchema });
+
+export const checkinSchema = z.object({
+  token: shareTokenSchema,
+  consumption: consumptionSchema,
+  outcome: z.enum(["kept", "mostly", "partly", "not_yet"]),
+});
+
+/** Client-reported experience events (allowlisted). */
+export const experienceEventSchema = z.object({
+  journeyPublicId: z.string().uuid(),
+  type: z.enum(["ESCAPE_ATTEMPTED", "ENCOUNTER_VIEWED", "ALLY_ANSWERED", "IMPACT_VIEWED"]),
+  lifeStageId: z.string().min(1).max(100).optional(),
+  payload: z
+    .object({
+      action: z.number().int().min(0).max(20).optional(),
+      answer: z.enum(["animal", "unsure", "consumer"]).optional(),
+    })
+    .strict()
+    .optional(),
   clientEventId: z.string().max(100).optional(),
 });

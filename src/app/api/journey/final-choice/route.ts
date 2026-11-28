@@ -6,6 +6,7 @@ import { getServerEnv } from "@/lib/env";
 import { getClientIp } from "@/lib/request-meta";
 import { getAggregateStats } from "@/lib/analytics";
 import { logger } from "@/lib/logger";
+import { getPublicImpactTotals } from "@/lib/impact-service";
 
 export async function POST(req: NextRequest) {
   const env = getServerEnv();
@@ -42,7 +43,10 @@ export async function POST(req: NextRequest) {
       totalDurationMs: parsed.data.totalDurationMs,
     });
 
-    const aggregates = await getAggregateStats();
+    const [aggregates, impactTotals] = await Promise.all([
+      getAggregateStats(),
+      getPublicImpactTotals(),
+    ]);
 
     return NextResponse.json({
       alreadyCompleted,
@@ -68,6 +72,7 @@ export async function POST(req: NextRequest) {
         totals: aggregates.totals,
         disclaimer: aggregates.disclaimer,
       },
+      impactTotals,
     });
   } catch (e) {
     if (e instanceof JourneyError) {

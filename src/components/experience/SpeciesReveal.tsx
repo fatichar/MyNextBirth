@@ -49,9 +49,9 @@ export function SpeciesReveal({ assigned, onContinue }: Props) {
             You do not get to choose the species into which you will be born.
           </h2>
           <p className="text-void-300">
-            Your next life will be assigned at random among lives that exist on
-            the Earth you selected — according to a weighted distribution you
-            cannot control.
+            Your next life is drawn from the lives that exist on the Earth you
+            chose. On Existing Earth, that means the lives your own everyday
+            choices help create.
           </p>
           <Button
             type="button"

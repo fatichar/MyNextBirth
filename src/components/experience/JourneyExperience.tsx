@@ -15,11 +15,16 @@ import {
   apiStartJourney,
   clearJourneyId,
   loadJourneyId,
+  parseRefFromSearch,
   parseUtmFromSearch,
   persistJourneyId,
   type AssignedLife,
+  type CommitResult,
   type LifestyleAnswersDto,
 } from "@/lib/client-api";
+import { ImpactAdjust } from "@/components/impact/ImpactAdjust";
+import { getVariant } from "@/content/experiments";
+import type { Consumption } from "@/lib/impact";
 import { LifestyleQuiz } from "./LifestyleQuiz";
 import { EARTH_DESCRIPTIONS, EARTH_LABELS } from "@/lib/content-types";
 import { deviceClassFromWidth } from "@/lib/utils";
@@ -34,6 +39,7 @@ type Phase =
   | "reveal"
   | "life"
   | "reflection"
+  | "impact"
   | "results";
 
 type FinalResult = Awaited<ReturnType<typeof apiFinalChoice>>;
@@ -44,6 +50,10 @@ type ResumableJourney = {
   initialEarth: EarthType | null;
   assigned: AssignedLife | null;
   hasLifestyle: boolean;
+  lifestyle: LifestyleAnswers | null;
+  contentVariant: string | null;
+  /** Final Earth chosen but impact screen not completed yet. */
+  needsImpact: boolean;
   startedAt: number;
 };
 
@@ -57,6 +67,11 @@ export function JourneyExperience() {
   const [error, setError] = useState<string | null>(null);
   const [soundConsent, setSoundConsent] = useState(false);
   const [resumable, setResumable] = useState<ResumableJourney | null>(null);
+  const [lifestyle, setLifestyle] = useState<LifestyleAnswers | null>(null);
+  const [contentVariant, setContentVariant] = useState<string | null>(null);
+  const [escapeAttempts, setEscapeAttempts] = useState(0);
+  const [encounterSeen, setEncounterSeen] = useState(false);
+  const [commit, setCommit] = useState<{ result: CommitResult; committed: Consumption } | null>(null);
   const [checkingResume, setCheckingResume] = useState(true);
   const choiceStarted = useRef<number | null>(null);
   const journeyStartedAt = useRef<number>(Date.now());
@@ -80,7 +95,7 @@ export function JourneyExperience() {
         }
         const data = await res.json();
         if (cancelled) return;
-        if (data.status === "COMPLETED" && data.finalEarth) {
+        if (data.status === "COMPLETED" && data.finalEarth && data.hasCommitment) {
           // Finished journeys should not block a fresh start.
           clearJourneyId();
           return;
@@ -90,6 +105,9 @@ export function JourneyExperience() {
           initialEarth: (data.initialEarth as EarthType | null) ?? null,
           assigned: (data.assigned as AssignedLife | null) ?? null,
           hasLifestyle: Boolean(data.lifestyleAnswers),
+          lifestyle: (data.lifestyleAnswers as LifestyleAnswers | null) ?? null,
+          contentVariant: (data.contentVariant as string | null) ?? null,
+          needsImpact: Boolean(data.finalEarth) && !data.hasCommitment,
           startedAt: data.startedAt
             ? new Date(data.startedAt).getTime()
             : Date.now(),
@@ -114,6 +132,10 @@ export function JourneyExperience() {
     setAssigned(null);
     setInitialEarth(null);
     setResult(null);
+    setLifestyle(null);
+    setCommit(null);
+    setEscapeAttempts(0);
+    setEncounterSeen(false);
     try {
       const utm =
         typeof window !== "undefined"
@@ -132,8 +154,13 @@ export function JourneyExperience() {
           typeof window !== "undefined"
             ? deviceClassFromWidth(window.innerWidth)
             : null,
+        ref:
+          typeof window !== "undefined"
+            ? parseRefFromSearch(window.location.search)
+            : null,
       });
       setPublicId(data.publicId);
+      setContentVariant(data.contentVariant);
       persistJourneyId(data.publicId);
       journeyStartedAt.current = Date.now();
       choiceStarted.current = Date.now();
@@ -148,6 +175,8 @@ export function JourneyExperience() {
   const continueJourney = useCallback(() => {
     if (!resumable) return;
     setPublicId(resumable.publicId);
+    setLifestyle(resumable.lifestyle);
+    setContentVariant(resumable.contentVariant);
     journeyStartedAt.current = resumable.startedAt;
     choiceStarted.current = Date.now();
     setError(null);
@@ -156,9 +185,9 @@ export function JourneyExperience() {
       // Skip the assignment reveal on resume — they already committed a species.
       setAssigned(resumable.assigned);
       setInitialEarth(resumable.initialEarth);
-      setPhase("life");
-    } else if (resumable.initialEarth === "EXISTING") {
-      setInitialEarth("EXISTING");
+      setPhase(resumable.needsImpact ? "impact" : "life");
+    } else if (resumable.initialEarth) {
+      setInitialEarth(resumable.initialEarth);
       if (resumable.hasLifestyle) {
         void (async () => {
           setLoading(true);
@@ -177,24 +206,6 @@ export function JourneyExperience() {
       } else {
         setPhase("lifestyle");
       }
-    } else if (resumable.initialEarth === "VEGAN") {
-      // Earth chosen but assignment not finished — re-run assign
-      setInitialEarth("VEGAN");
-      void (async () => {
-        setLoading(true);
-        try {
-          const data = await apiAssignLife({
-            journeyPublicId: resumable.publicId,
-          });
-          setAssigned(data.assigned);
-          setPhase("reveal");
-        } catch (e) {
-          setError(e instanceof Error ? e.message : "Could not assign a life");
-          setPhase("choice");
-        } finally {
-          setLoading(false);
-        }
-      })();
     } else {
       setPhase("choice");
     }
@@ -216,12 +227,12 @@ export function JourneyExperience() {
         });
         setInitialEarth(data.initialEarth as EarthType);
 
-        if (data.needsLifestyle || earth === "EXISTING") {
+        if (data.needsLifestyle) {
+          // Asked on both Earths so impact can be measured; only Existing Earth filters by it.
           setPhase("lifestyle");
           return;
         }
 
-        // Vegan Earth: assign immediately (no lifestyle filter)
         const assignedData = await apiAssignLife({
           journeyPublicId: publicId,
         });
@@ -242,11 +253,12 @@ export function JourneyExperience() {
       setLoading(true);
       setError(null);
       try {
-        const lifestyle: LifestyleAnswersDto = answers;
+        const dto: LifestyleAnswersDto = answers;
         const data = await apiAssignLife({
           journeyPublicId: publicId,
-          lifestyle,
+          lifestyle: dto,
         });
+        setLifestyle(answers);
         setAssigned(data.assigned);
         setInitialEarth((data.initialEarth as EarthType) ?? "EXISTING");
         setPhase("reveal");
@@ -266,6 +278,10 @@ export function JourneyExperience() {
     setInitialEarth(null);
     setResult(null);
     setResumable(null);
+    setLifestyle(null);
+    setCommit(null);
+    setEscapeAttempts(0);
+    setEncounterSeen(false);
     setPhase("intro");
     setError(null);
   }
@@ -431,6 +447,10 @@ export function JourneyExperience() {
           <LifeStages
             journeyPublicId={publicId}
             assigned={assigned}
+            showEncounter={getVariant(contentVariant).encounter}
+            consumption={lifestyle?.consumption ?? null}
+            onEscapeAttempt={() => setEscapeAttempts((n) => n + 1)}
+            onEncounterViewed={() => setEncounterSeen(true)}
             onContinueToReflection={() => setPhase("reflection")}
           />
         )}
@@ -441,15 +461,39 @@ export function JourneyExperience() {
             assigned={assigned}
             initialEarth={initialEarth}
             journeyStartedAt={journeyStartedAt.current}
+            consumption={lifestyle?.consumption ?? null}
+            ageBracket={lifestyle?.ageBracket}
+            escapeAttempts={escapeAttempts}
+            encounterSeen={encounterSeen}
             onComplete={(res) => {
               setResult(res);
+              setPhase("impact");
+            }}
+          />
+        )}
+
+        {phase === "impact" && publicId && (
+          <ImpactAdjust
+            journeyPublicId={publicId}
+            initial={lifestyle?.consumption ?? {}}
+            ageBracket={lifestyle?.ageBracket}
+            onCommitted={(res, committed) => {
+              setCommit({ result: res, committed });
+              clearJourneyId();
               setPhase("results");
             }}
           />
         )}
 
-        {phase === "results" && result && (
-          <ResultsView result={result} onRestart={restart} />
+        {phase === "results" && (
+          <ResultsView
+            result={result}
+            commit={commit?.result ?? null}
+            initial={lifestyle?.consumption ?? null}
+            committed={commit?.committed ?? null}
+            contentVariant={contentVariant}
+            onRestart={restart}
+          />
         )}
       </main>
 

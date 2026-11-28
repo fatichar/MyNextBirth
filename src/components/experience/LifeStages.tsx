@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { AssignedLife, LifeStageDto } from "@/lib/client-api";
-import { apiOpenStage, apiWatchSummary } from "@/lib/client-api";
+import { apiExperienceEvent, apiOpenStage, apiWatchSummary } from "@/lib/client-api";
+import type { Consumption } from "@/lib/impact";
+import { iconForSpecies } from "@/components/impact/animal-icons";
+import { EscapeScene } from "./EscapeScene";
+import { EncounterScene } from "./EncounterScene";
 import { VideoPlayer } from "@/components/media/VideoPlayer";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -10,12 +14,21 @@ import { cn } from "@/lib/utils";
 type Props = {
   journeyPublicId: string;
   assigned: AssignedLife;
+  /** A/B: show the activist / consumer encounter. */
+  showEncounter: boolean;
+  consumption: Consumption | null;
+  onEscapeAttempt: () => void;
+  onEncounterViewed: () => void;
   onContinueToReflection: () => void;
 };
 
 export function LifeStages({
   journeyPublicId,
   assigned,
+  showEncounter,
+  consumption,
+  onEscapeAttempt,
+  onEncounterViewed,
   onContinueToReflection,
 }: Props) {
   const stages = [...assigned.stages].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -27,10 +40,14 @@ export function LifeStages({
   const [intenseAck, setIntenseAck] = useState<Set<string>>(new Set());
 
   const active: LifeStageDto | undefined = stages.find((s) => s.id === activeId);
+  const activeIndex = stages.findIndex((s) => s.id === activeId);
 
   const openStage = useCallback(
-    async (stage: LifeStageDto) => {
+    async (stage: LifeStageDto, scroll = true) => {
       setActiveId(stage.id);
+      if (scroll && typeof window !== "undefined") {
+        document.getElementById("life-stage")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
       setShowTranscript(false);
       setShowSources(false);
       if (!opened.has(stage.id)) {
@@ -47,7 +64,7 @@ export function LifeStages({
 
   useEffect(() => {
     if (stages[0]) {
-      void openStage(stages[0]);
+      void openStage(stages[0], false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open first stage once
   }, []);
@@ -66,8 +83,8 @@ export function LifeStages({
           {assigned.title}
         </h2>
         <p className="mx-auto max-w-2xl text-sm text-void-400">
-          Open any stage. You are not required to watch every video. Prefer
-          text-only descriptions where you need them.
+          Move through the stages of this life. Some moments let you act — try.
+          Prefer text-only descriptions where you need them.
         </p>
       </header>
 
@@ -105,7 +122,7 @@ export function LifeStages({
           </ol>
         </nav>
 
-        <article className="min-w-0 flex-1 space-y-5 rounded-3xl border border-white/10 bg-void-900/50 p-5 sm:p-8">
+        <article id="life-stage" className="min-w-0 flex-1 scroll-mt-20 space-y-5 rounded-3xl border border-white/10 bg-void-900/50 p-5 sm:p-8">
           {active ? (
             <>
               <h3 className="font-serif text-2xl text-void-50">{active.title}</h3>
@@ -170,6 +187,40 @@ export function LifeStages({
                     <p className="text-sm text-void-400">
                       Showing non-graphic text description.
                     </p>
+                  )}
+
+                  {active.escape && (
+                    <EscapeScene
+                      key={`escape-${active.id}`}
+                      escape={active.escape}
+                      icon={iconForSpecies(assigned.species.slug)}
+                      onAttempt={(i) => {
+                        onEscapeAttempt();
+                        void apiExperienceEvent({
+                          journeyPublicId,
+                          type: "ESCAPE_ATTEMPTED",
+                          lifeStageId: active.id,
+                          payload: { action: i },
+                        });
+                      }}
+                    />
+                  )}
+
+                  {showEncounter && active.encounter && (
+                    <EncounterScene
+                      key={`encounter-${active.id}`}
+                      encounter={active.encounter}
+                      products={assigned.products ?? []}
+                      consumption={consumption}
+                      onViewed={() => {
+                        onEncounterViewed();
+                        void apiExperienceEvent({
+                          journeyPublicId,
+                          type: "ENCOUNTER_VIEWED",
+                          lifeStageId: active.id,
+                        });
+                      }}
+                    />
                   )}
 
                   <div className="flex flex-wrap gap-2">
@@ -277,8 +328,22 @@ export function LifeStages({
         </article>
       </div>
 
-      <div className="flex justify-center">
-        <Button type="button" size="lg" onClick={onContinueToReflection}>
+      <div className="flex flex-wrap justify-center gap-3">
+        {activeIndex >= 0 && activeIndex < stages.length - 1 && (
+          <Button
+            type="button"
+            size="lg"
+            onClick={() => void openStage(stages[activeIndex + 1]!)}
+          >
+            Next: {stages[activeIndex + 1]!.title}
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="lg"
+          variant={activeIndex === stages.length - 1 ? "primary" : "ghost"}
+          onClick={onContinueToReflection}
+        >
           Continue to reflection
         </Button>
       </div>

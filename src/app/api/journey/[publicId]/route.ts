@@ -18,6 +18,8 @@ export async function GET(
     finalEarth: journey.finalEarth,
     choiceChanged: journey.choiceChanged,
     lifestyleAnswers: journey.lifestyleAnswers ?? null,
+    contentVariant: journey.contentVariant,
+    hasCommitment: Boolean(journey.commitment),
     startedAt: journey.startedAt.toISOString(),
     completedAt: journey.completedAt?.toISOString() ?? null,
     assigned: journey.assignedLife
@@ -49,7 +51,10 @@ export async function GET(
             isIntense: s.isIntense,
             media: s.media,
             sources: s.sources,
+            escape: s.escape ?? null,
+            encounter: s.encounter ?? null,
           })),
+          products: journey.assignedLife.products,
         }
       : null,
     watchSummaries: journey.watchSummaries,

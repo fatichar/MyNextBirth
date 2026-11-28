@@ -1,3 +1,7 @@
+import type { Encounter, EscapeMoment } from "@/lib/content-types";
+import type { AgeBracket, ProductId } from "@/content/products";
+import type { Consumption } from "@/lib/impact";
+
 export type AssignedLife = {
   id: string;
   slug: string;
@@ -10,6 +14,8 @@ export type AssignedLife = {
   isDraftContent: boolean;
   earthType: "EXISTING" | "VEGAN";
   species: { slug: string; name: string; category: string };
+  /** Products whose consumption creates this life. */
+  products: ProductId[];
   stages: LifeStageDto[];
 };
 
@@ -25,6 +31,8 @@ export type LifeStageDto = {
   isIntense: boolean;
   media: MediaDto[];
   sources: SourceDto[];
+  escape: EscapeMoment | null;
+  encounter: Encounter | null;
 };
 
 export type MediaDto = {
@@ -80,8 +88,14 @@ export async function apiStartJourney(params: {
   utmTerm?: string | null;
   dnt?: boolean;
   deviceClass?: "mobile" | "tablet" | "desktop" | null;
+  ref?: string | null;
 }) {
-  return postJson<{ publicId: string; status: string; startedAt: string }>(
+  return postJson<{
+    publicId: string;
+    status: string;
+    startedAt: string;
+    contentVariant: string | null;
+  }>(
     "/api/journey/start",
     params
   );
@@ -106,6 +120,8 @@ export async function apiChooseEarth(params: {
 
 export type LifestyleAnswersDto = {
   diet: string[];
+  consumption?: Consumption;
+  ageBracket?: AgeBracket;
   materials: string[];
   entertainment: string[];
   animalTesting: string[];
@@ -166,6 +182,7 @@ export async function apiFinalChoice(params: {
       };
       disclaimer: string;
     };
+    impactTotals: { commitmentsWithReduction: number; animalsReleased: number };
   }>("/api/journey/final-choice", {
     ...params,
     clientEventId: newClientEventId(),
@@ -192,6 +209,69 @@ export async function apiWatchSummary(params: {
     ...params,
     clientEventId: newClientEventId(),
   });
+}
+
+export type CommitResult = {
+  shareToken: string;
+  checkinToken: string;
+  tryFor30Days: boolean;
+  years: number;
+  totalBefore: number;
+  totalAfter: number;
+  released: number;
+};
+
+export async function apiCommit(params: {
+  journeyPublicId: string;
+  consumption: Consumption;
+  tryFor30Days: boolean;
+}) {
+  return postJson<CommitResult>("/api/journey/commit", {
+    ...params,
+    clientEventId: newClientEventId(),
+  });
+}
+
+export type ExperienceEventType =
+  | "ESCAPE_ATTEMPTED"
+  | "ENCOUNTER_VIEWED"
+  | "ALLY_ANSWERED"
+  | "IMPACT_VIEWED";
+
+/** Fire-and-forget analytics for in-experience interactions. */
+export function apiExperienceEvent(params: {
+  journeyPublicId: string;
+  type: ExperienceEventType;
+  lifeStageId?: string;
+  payload?: { action?: number; answer?: "animal" | "unsure" | "consumer" };
+}) {
+  return postJson<{ ok: boolean }>("/api/journey/event", {
+    ...params,
+    clientEventId: newClientEventId(),
+  }).catch(() => ({ ok: false }));
+}
+
+export type ShareMethod = "native" | "native_file" | "copy" | "whatsapp";
+
+export function apiShareEvent(token: string, method: ShareMethod) {
+  return postJson<{ ok: boolean }>("/api/share", { token, method }).catch(() => ({ ok: false }));
+}
+
+export function apiShareVisit(token: string) {
+  return postJson<{ ok: boolean }>("/api/share/visit", { token }).catch(() => ({ ok: false }));
+}
+
+export async function apiCheckin(params: {
+  token: string;
+  consumption: Consumption;
+  outcome: "kept" | "mostly" | "partly" | "not_yet";
+}) {
+  return postJson<{ ok: boolean }>("/api/checkin", params);
+}
+
+export function parseRefFromSearch(search: string): string | null {
+  const ref = new URLSearchParams(search).get("ref");
+  return ref && /^[A-Za-z0-9_-]{8,32}$/.test(ref) ? ref : null;
 }
 
 export function parseUtmFromSearch(search: string) {

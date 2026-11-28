@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   deriveRelevanceTags,
   filterProfilesByLifestyle,
+  dietFromConsumption,
   isLifestyleComplete,
   type LifestyleAnswers,
   type TaggedProfile,
@@ -178,13 +179,43 @@ describe("assignLifeProfile with lifestyle", () => {
 });
 
 describe("isLifestyleComplete", () => {
-  it("requires all multi-select fields non-empty", () => {
-    expect(isLifestyleComplete(dairyOnly)).toBe(true);
+  it("requires food, age and all multi-select fields", () => {
+    expect(isLifestyleComplete({ ...dairyOnly, ageBracket: "25-34" })).toBe(true);
+    expect(isLifestyleComplete(dairyOnly)).toBe(false);
     expect(
       isLifestyleComplete({
         ...dairyOnly,
+        ageBracket: "25-34",
         diet: [],
       })
     ).toBe(false);
+  });
+});
+
+describe("consumption sliders", () => {
+  it("derives diet values from servings", () => {
+    expect(dietFromConsumption({ chicken: 3, shrimp: 1, dairy: 0 }).sort()).toEqual([
+      "chicken",
+      "fish",
+    ]);
+    expect(dietFromConsumption({ chicken: 0 })).toEqual(["none"]);
+  });
+
+  it("uses consumption over the legacy diet list for tags", () => {
+    const tags = deriveRelevanceTags({
+      ...dairyOnly,
+      diet: ["dairy"],
+      consumption: { eggs: 4 },
+    });
+    expect(tags.has("diet.eggs")).toBe(true);
+    expect(tags.has("diet.dairy")).toBe(false);
+  });
+
+  it("treats all-zero servings as a plant-based diet", () => {
+    const tags = deriveRelevanceTags({
+      ...dairyOnly,
+      consumption: { chicken: 0, dairy: 0 },
+    });
+    expect([...tags].some((t) => t.startsWith("diet."))).toBe(false);
   });
 });

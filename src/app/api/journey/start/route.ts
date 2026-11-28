@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
       publicId: journey.publicId,
       status: journey.status,
       startedAt: journey.startedAt.toISOString(),
+      contentVariant: journey.contentVariant,
     });
   } catch (e) {
     logger.error("journey_start_failed", {

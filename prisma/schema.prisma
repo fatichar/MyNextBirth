@@ -53,6 +53,23 @@ enum EventType {
   FINAL_CHOICE_SUBMITTED
   JOURNEY_COMPLETED
   SHARE_CARD_VIEWED
+  ESCAPE_ATTEMPTED
+  ENCOUNTER_VIEWED
+  ALLY_ANSWERED
+  IMPACT_VIEWED
+  COMMITMENT_SUBMITTED
+  SHARE_CLICKED
+  SHARE_LANDING_VISITED
+  FOLLOWUP_SUBMITTED
+}
+
+enum SnapshotPhase {
+  /// Answered in the lifestyle questions, before the life experience
+  INITIAL
+  /// Adjusted on the impact screen at the end
+  COMMITTED
+  /// Reported at the 30-day check-in
+  FOLLOWUP
 }
 
 model Species {
@@ -211,12 +228,21 @@ model Journey {
   assignedLifeId  String?
   assignedLife    LifeProfile?  @relation("AssignedLife", fields: [assignedLifeId], references: [id])
 
+  /// A/B content variant (src/content/experiments.ts)
+  contentVariant  String?
+  /// Share token of the commitment that invited this visitor (anonymous)
+  referredByToken String?
+  /// Answer to "whose side were you on?" after the encounter scene
+  allyAnswer      String?
+
   /// Idempotency / anti-duplicate for completion
   completionToken String?       @unique
 
   events          InteractionEvent[]
   watchSummaries  VideoWatchSummary[]
   earthChoices    EarthChoice[]
+  consumption     ConsumptionSnapshot[]
+  commitment      Commitment?
 
   @@index([status])
   @@index([startedAt])
@@ -225,6 +251,65 @@ model Journey {
   @@index([finalEarth])
   @@index([assignedLifeId])
   @@index([utmCampaign])
+  @@index([contentVariant])
+  @@index([referredByToken])
+}
+
+/// Weekly servings per product at a point in the journey (impact measurement)
+model ConsumptionSnapshot {
+  id              String        @id @default(cuid())
+  journeyId       String
+  phase           SnapshotPhase
+  product         String
+  servingsPerWeek Float
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  journey Journey @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@unique([journeyId, phase, product])
+  @@index([phase, product])
+}
+
+/// Result of the impact screen. One per journey; re-adjusting updates it.
+model Commitment {
+  id              String    @id @default(cuid())
+  journeyId       String    @unique
+  /// Public, unguessable token used in share links (/s/<token>)
+  shareToken      String    @unique
+  /// Private token for the 30-day check-in link (/checkin/<token>)
+  checkinToken    String    @unique
+  tryFor30Days    Boolean   @default(false)
+  remainingYears  Float
+  animalsBefore   Float
+  animalsAfter    Float
+  /// animalsBefore - animalsAfter (negative if consumption increased)
+  animalsReleased Float
+  /// Landing page visits from shared links (client beacon; crawlers excluded)
+  landingVisits   Int       @default(0)
+  followupAt      DateTime?
+  /// kept | mostly | partly | not_yet
+  followupOutcome String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  journey     Journey      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  shareEvents ShareEvent[]
+
+  @@index([createdAt])
+}
+
+model ShareEvent {
+  id           String   @id @default(cuid())
+  commitmentId String
+  /// native | native_file | copy | whatsapp
+  method       String
+  createdAt    DateTime @default(now())
+
+  commitment Commitment @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+
+  @@index([commitmentId])
+  @@index([method])
 }
 
 model EarthChoice {

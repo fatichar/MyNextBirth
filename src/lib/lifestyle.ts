@@ -1,10 +1,14 @@
 /**
  * Lifestyle questionnaire + relevance-tag matching for Existing Earth assignment.
  *
- * Internal only: do not surface the filtering purpose in the public UI.
+ * Food is asked as weekly servings (sliders) so impact can be measured; the
+ * diet tags are derived from those servings. The link between answers and the
+ * assigned life is revealed to the viewer at reflection time (not hidden).
  * Profiles are eligible when relevanceTags intersect derived active tags.
  * isFallback profiles are used only when no match remains.
  */
+import type { AgeBracket, ProductId } from "@/content/products";
+import type { Consumption } from "@/lib/impact";
 
 export const RELEVANCE_TAGS = [
   "diet.meat",
@@ -35,14 +39,18 @@ export type RelevanceTag = (typeof RELEVANCE_TAGS)[number];
 
 /** All questionnaire fields are multi-select lists (including exclusive "none"). */
 export type LifestyleAnswers = {
+  /** Derived from consumption when present (kept for tag matching / old journeys). */
   diet: string[];
+  /** Weekly servings per product (sliders). */
+  consumption?: Consumption;
+  ageBracket?: AgeBracket;
   materials: string[];
   entertainment: string[];
   animalTesting: string[];
   companionAnimals: string[];
 };
 
-export type LifestyleQuestionId = keyof LifestyleAnswers;
+export type LifestyleQuestionId = "diet" | "materials" | "entertainment" | "animalTesting" | "companionAnimals";
 
 export type LifestyleQuestion = {
   id: LifestyleQuestionId;
@@ -53,21 +61,6 @@ export type LifestyleQuestion = {
 
 /** Public MCQs — neutral wording; never explain assignment filtering. */
 export const LIFESTYLE_QUESTIONS: LifestyleQuestion[] = [
-  {
-    id: "diet",
-    prompt: "Which of these do you sometimes eat?",
-    help: "Select all that apply.",
-    options: [
-      { value: "dairy", label: "Dairy (milk, cheese, yoghurt, butter, etc.)" },
-      { value: "eggs", label: "Eggs" },
-      { value: "chicken", label: "Chicken" },
-      { value: "beef", label: "Beef" },
-      { value: "pork", label: "Pork" },
-      { value: "lamb", label: "Lamb or mutton" },
-      { value: "fish", label: "Fish or seafood" },
-      { value: "none", label: "None of these" },
-    ],
-  },
   {
     id: "materials",
     prompt: "Which of these do you sometimes buy or wear?",
@@ -129,10 +122,32 @@ export const LIFESTYLE_QUESTIONS: LifestyleQuestion[] = [
 /**
  * Derive active relevance tags from lifestyle answers.
  */
+const DIET_BY_PRODUCT: Record<ProductId, string> = {
+  chicken: "chicken",
+  beef: "beef",
+  pork: "pork",
+  lamb: "lamb",
+  fish: "fish",
+  shrimp: "fish",
+  eggs: "eggs",
+  dairy: "dairy",
+};
+
+/** Multi-select diet values implied by weekly servings ("none" when all zero). */
+export function dietFromConsumption(c: Consumption | null | undefined): string[] {
+  const diet = new Set<string>();
+  for (const [product, servings] of Object.entries(c ?? {})) {
+    if ((servings ?? 0) > 0) diet.add(DIET_BY_PRODUCT[product as ProductId]);
+  }
+  return diet.size ? Array.from(diet) : ["none"];
+}
+
 export function deriveRelevanceTags(answers: LifestyleAnswers): Set<RelevanceTag> {
   const tags = new Set<RelevanceTag>();
 
-  const diet = new Set(answers.diet ?? []);
+  const diet = new Set(
+    answers.consumption ? dietFromConsumption(answers.consumption) : answers.diet ?? []
+  );
   if (!diet.has("none") || diet.size > 1) {
     if (diet.has("dairy")) {
       tags.add("diet.dairy");
@@ -261,6 +276,7 @@ export function filterProfilesByLifestyle(
 export function emptyLifestyleAnswers(): LifestyleAnswers {
   return {
     diet: [],
+    consumption: {},
     materials: [],
     entertainment: [],
     animalTesting: [],
@@ -270,7 +286,8 @@ export function emptyLifestyleAnswers(): LifestyleAnswers {
 
 export function isLifestyleComplete(answers: LifestyleAnswers): boolean {
   return (
-    answers.diet.length > 0 &&
+    (answers.diet.length > 0 || Boolean(answers.consumption)) &&
+    Boolean(answers.ageBracket) &&
     answers.materials.length > 0 &&
     answers.entertainment.length > 0 &&
     answers.animalTesting.length > 0 &&

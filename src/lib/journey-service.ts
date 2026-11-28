@@ -15,22 +15,34 @@ import { getServerEnv } from "./env";
 import { logger } from "./logger";
 import {
   deriveRelevanceTags,
+  dietFromConsumption,
   type LifestyleAnswers,
 } from "./lifestyle";
 import { hydrateLifeProfileFromSource } from "./content-registry";
+import { pickVariant } from "@/content/experiments";
+import { PRODUCT_IDS, type ProductId } from "@/content/products";
+import type { Encounter, EscapeMoment } from "./content-types";
+import { normaliseConsumption } from "./impact";
 
 export type LifeProfileFull = LifeProfile & {
   species: Species;
   stages: (LifeStage & {
     media: MediaAsset[];
     sources: SourceRef[];
+    escape?: EscapeMoment | null;
+    encounter?: Encounter | null;
   })[];
+  /** Products whose consumption creates this life (causal link), from source content. */
+  products?: ProductId[];
+  contentVersion?: number;
 };
 
+type RawJourney = NonNullable<Awaited<ReturnType<typeof getJourneyByPublicIdRaw>>>;
+
 function withSourceNarrative(
-  journey: NonNullable<Awaited<ReturnType<typeof getJourneyByPublicIdRaw>>>
-) {
-  if (!journey.assignedLife) return journey;
+  journey: RawJourney
+): Omit<RawJourney, "assignedLife"> & { assignedLife: LifeProfileFull | null } {
+  if (!journey.assignedLife) return { ...journey, assignedLife: null };
   return {
     ...journey,
     assignedLife: hydrateLifeProfileFromSource(
@@ -58,6 +70,7 @@ async function getJourneyByPublicIdRaw(publicId: string) {
       },
       earthChoices: true,
       watchSummaries: true,
+      commitment: { select: { id: true } },
     },
   });
 }
@@ -73,7 +86,18 @@ export async function createJourney(input: {
   deviceClass?: string | null;
   requestKeyHash?: string | null;
   userAgentHash?: string | null;
+  ref?: string | null;
 }): Promise<Journey> {
+  // Only keep referral tokens that belong to a real commitment.
+  const referredByToken = input.ref
+    ? (
+        await prisma.commitment.findUnique({
+          where: { shareToken: input.ref },
+          select: { shareToken: true },
+        })
+      )?.shareToken ?? null
+    : null;
+
   const journey = await prisma.journey.create({
     data: {
       referrer: input.referrer ?? null,
@@ -86,6 +110,8 @@ export async function createJourney(input: {
       deviceClass: input.deviceClass ?? null,
       requestKeyHash: input.requestKeyHash ?? null,
       userAgentHash: input.userAgentHash ?? null,
+      contentVariant: pickVariant().id,
+      referredByToken,
       status: "STARTED",
     },
   });
@@ -93,6 +119,7 @@ export async function createJourney(input: {
   await recordEvent({
     journeyId: journey.id,
     type: "JOURNEY_STARTED",
+    payload: referredByToken ? { referred: true } : undefined,
   });
 
   return journey;
@@ -105,9 +132,10 @@ export async function getJourneyByPublicId(publicId: string) {
 }
 
 /**
- * Record the Earth choice only. Species assignment happens later:
- * - VEGAN Earth → assignLife() immediately from the client
- * - EXISTING Earth → lifestyle MCQs, then assignLife() with answers
+ * Record the Earth choice only. Species assignment happens later, after the
+ * lifestyle questions (asked on both Earths, so impact can be measured):
+ * - EXISTING Earth → assignment filtered by the answers
+ * - VEGAN Earth → answers stored, assignment not filtered
  */
 export async function chooseEarth(input: {
   publicId: string;
@@ -145,7 +173,7 @@ export async function chooseEarth(input: {
     return {
       journey: full,
       alreadyChosen: true,
-      needsLifestyle: full.initialEarth === "EXISTING" && !full.lifestyleAnswers,
+      needsLifestyle: !full.lifestyleAnswers,
     };
   }
 
@@ -192,7 +220,7 @@ export async function chooseEarth(input: {
   return {
     journey: full,
     alreadyChosen: false,
-    needsLifestyle: input.earth === "EXISTING",
+    needsLifestyle: true,
   };
 }
 
@@ -235,20 +263,19 @@ export async function assignLife(input: {
   }
 
   const earth = journey.initialEarth;
-  let activeTags: Set<string> | null = null;
-  let lifestylePayload: LifestyleAnswers | null = null;
-
-  if (earth === "EXISTING") {
-    const existingAnswers = journey.lifestyleAnswers as LifestyleAnswers | null;
-    lifestylePayload = input.lifestyle ?? existingAnswers;
-    if (!lifestylePayload) {
-      throw new JourneyError(
-        "LIFESTYLE_REQUIRED",
-        "Lifestyle answers are required before assignment on Existing Earth"
-      );
-    }
-    activeTags = deriveRelevanceTags(lifestylePayload);
+  const existingAnswers = journey.lifestyleAnswers as LifestyleAnswers | null;
+  const rawLifestyle: LifestyleAnswers | null = input.lifestyle ?? existingAnswers;
+  const lifestylePayload: LifestyleAnswers | null = rawLifestyle?.consumption
+    ? { ...rawLifestyle, diet: dietFromConsumption(rawLifestyle.consumption) }
+    : rawLifestyle;
+  if (!lifestylePayload) {
+    throw new JourneyError(
+      "LIFESTYLE_REQUIRED",
+      "Lifestyle answers are required before assignment"
+    );
   }
+  const activeTags: Set<string> | null =
+    earth === "EXISTING" ? deriveRelevanceTags(lifestylePayload) : null;
 
   const profiles = await prisma.lifeProfile.findMany({
     where: { enabled: true, earthType: earth },
@@ -279,9 +306,27 @@ export async function assignLife(input: {
         lastActiveAt: new Date(),
       },
     });
+
+    if (lifestylePayload.consumption) {
+      const servings = normaliseConsumption(lifestylePayload.consumption);
+      for (const product of PRODUCT_IDS) {
+        await tx.consumptionSnapshot.upsert({
+          where: {
+            journeyId_phase_product: { journeyId: journey.id, phase: "INITIAL", product },
+          },
+          create: {
+            journeyId: journey.id,
+            phase: "INITIAL",
+            product,
+            servingsPerWeek: servings[product],
+          },
+          update: { servingsPerWeek: servings[product] },
+        });
+      }
+    }
   });
 
-  if (lifestylePayload) {
+  {
     await recordEvent({
       journeyId: journey.id,
       type: "LIFESTYLE_SUBMITTED",
@@ -294,6 +339,8 @@ export async function assignLife(input: {
         entertainment: lifestylePayload.entertainment,
         animalTesting: lifestylePayload.animalTesting,
         companionAnimals: lifestylePayload.companionAnimals,
+        consumption: lifestylePayload.consumption ?? null,
+        ageBracket: lifestylePayload.ageBracket ?? null,
         activeTags: activeTags ? Array.from(activeTags) : [],
       },
     });
