@@ -64,10 +64,11 @@ function causalLink(
       const servings = consumption[p] ?? 0;
       if (servings <= 0) return null;
       const counts = animalsForProduct(p, servings, years);
-      const [kind, n] = (Object.entries(counts) as [keyof typeof ANIMALS, number][]).sort(
-        (a, b) => b[1] - a[1]
-      )[0]!;
-      return { product: PRODUCT_BY_ID[p], servings, kind, n };
+      const parts = (Object.entries(counts) as [keyof typeof ANIMALS, number][])
+        .filter(([, n]) => n >= 0.01)
+        .map(([kind, n]) => `${formatAnimals(n)} ${n >= 0.95 && n < 1.05 ? ANIMALS[kind].singular : ANIMALS[kind].plural}`);
+      const animals = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]!;
+      return { product: PRODUCT_BY_ID[p], servings, animals };
     })
     .filter((r): r is NonNullable<typeof r> => r !== null);
   return rows.length ? { years, rows } : null;
@@ -143,9 +144,7 @@ export function Reflection({
                 {r.servings} {r.servings === 1 ? "serving" : "servings"} of {r.product.label.toLowerCase()}
               </strong>{" "}
               a week. Over your next {link.years} years, that is roughly{" "}
-              <strong className="font-medium">
-                {formatAnimals(r.n)} {r.n >= 0.95 && r.n < 1.05 ? ANIMALS[r.kind].singular : ANIMALS[r.kind].plural}
-              </strong>{" "}
+              <strong className="font-medium">{r.animals}</strong>{" "}
               — lives like the one you just lived.
             </p>
           ))}
