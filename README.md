@@ -1,25 +1,28 @@
 # MyNextBirth
 
-An interactive ethical thought experiment: imagine waiting before birth, choose the kind of Earth you would accept for your next life, then discover which life you may receive on that Earth.
+An interactive ethical thought experiment: imagine waiting before birth, choose the kind of Earth you would accept for your next life, then live the life you receive — and see what your own everyday choices add up to.
 
-Built for empathy and reflection — not guilt, graphic shock, or quiz-style moral signalling.
+**Goal:** move people away from animal products, measurably. The approach is perspective-taking and allyship rather than guilt: the viewer lives an animal's life, tries (and fails) to escape it, sees the link from their own weekly habits to that life, and is invited to open the gate for some of the animals their habits affect. No caricatures, no shock-for-shock's-sake; every number is sourced on `/method`.
 
-**Stack:** Next.js (App Router) · TypeScript · React · Tailwind CSS · PostgreSQL · Prisma · Docker Compose · Nginx (host) · first-party analytics (+ optional Umami)
+**Stack:** Next.js (App Router) · TypeScript · React · Tailwind CSS · PixiJS (animal field) · Framer Motion · PostgreSQL · Prisma · Docker Compose · Nginx (host) · first-party analytics (+ optional Umami)
 
 ---
 
 ## Features
 
 - Immersive pre-birth journey (no conventional site chrome on the main flow)
-- Balanced **Existing Earth** / **Vegan Earth** choice
-- Brief multi-select questions on Existing Earth before assignment (neutral wording)
-- Server-side weighted life-profile assignment (Existing Earth pool is lifestyle-aware; details are not exposed in the UI)
-- Life stage narratives edited in **source** (`src/content/life-profiles.ts`), overlaid onto the DB by slug at read time
-- Multi-stage life experiences with video abstraction, transcripts, sources, text-only path
-- Reflection and second Earth choice (retain or change — not “correct”)
-- Anonymous aggregates and shareable result card (no tracking ID)
+- **Existing Earth** / **Vegan Earth** choice
+- Weekly-servings **sliders** (each must be touched — no anchoring default) + age range, asked on both Earths
+- Server-side weighted life-profile assignment; on Existing Earth the pool comes from the viewer's own answers, and the **causal link is revealed** at reflection ("you eat ~10 dairy servings a week → ~0.5 dairy cows, ~2 calves over your next 48 years")
+- **Escape moments**: the viewer, as the animal, tries to get out; every attempt fails and is counted
+- **Encounter at the fence** (A/B tested): a quiet person who cares and an ordinary, friendly person eating the viewer's own usual order, giving the common "4N" reasons (natural, normal, necessary, nice). Followed by "whose side were you on?"
+- **Impact screen**: the same sliders, prefilled; a PixiJS field of line-art animals for the viewer's remaining lifetime; lowering a slider walks animals out through the gate; commit to a 30-day trial
+- **Sharing** via the OS share sheet (with a PNG card), copy link, WhatsApp; `/s/<token>` landing page with link-preview image; anonymous referral tracking
+- **30-day check-in** link + calendar reminder (`.ics`), no account or email
+- Measurement as a first-class feature: INITIAL / COMMITTED / FOLLOWUP servings per journey, A/B content variants, share → visit → invited-commitment funnel, admin dashboard + impact CSV
+- Life narratives in **source**, one file per profile (`src/content/profiles/<slug>.ts`), overlaid onto DB rows by slug
+- Text-only path, transcripts, sources; `prefers-reduced-motion` respected (no walking animation)
 - Privacy page, DNT respect, consent-gated Umami
-- Lightweight admin: stats, CSV export, profile weights / enable flags
 - Health check, rate limiting, Docker + sample Nginx for VPS
 
 ---
@@ -102,8 +105,19 @@ Never run destructive SQL against shared cluster databases belonging to other si
 
 ### Editing life text and weights
 
-Primary content source: `prisma/content/life-profiles.ts`  
-Re-seed after edits:
+| What | Where |
+|------|-------|
+| Life profiles (one file each) | `src/content/profiles/<slug>.ts` |
+| Escape moments / encounters | `src/content/interactions/*.ts`, attached with `withInteractions()` |
+| Products, slider ranges, animals-per-serving factors, sources | `src/content/products.ts` |
+| A/B content variants + share text | `src/content/experiments.ts` |
+| Species | `src/content/species.ts` |
+
+Narrative text is overlaid at read time, so prose edits need only a refresh. `Illustration cue:` paragraphs are art direction and are stripped before display. Bump a profile's `contentVersion` when its narrative changes materially.
+
+**Writing encounters:** the consumer is ordinary and friendly — never mocking, never stupid. Use the real reasons people give. `{order}` is replaced with the profile product the viewer eats most (`orders` map), so the consumer is eating what the viewer eats.
+
+Re-seed only when adding/removing profiles or stages:
 
 ```bash
 npm run db:seed
@@ -140,7 +154,18 @@ Self-hosted files can be placed under `public/media/` or served from object stor
 
 ### First-party (PostgreSQL)
 
-Events: journey started, earth chosen, species assigned, stage opened, video lifecycle, final choice, completion.
+Events: journey started, earth chosen, species assigned, stage opened, video lifecycle, escape attempted, encounter viewed, ally answered, impact viewed, commitment submitted, share clicked, share landing visited, follow-up submitted, final choice, completion.
+
+**Impact (primary outcome):**
+
+- `ConsumptionSnapshot` — servings per product per journey at `INITIAL` (questions), `COMMITTED` (impact screen), `FOLLOWUP` (30-day check-in)
+- `Commitment` — animals before / after / released (recomputed server-side), 30-day trial flag, share token, private check-in token, landing visits, follow-up outcome
+- `ShareEvent` — share method (native, native_file, copy, whatsapp)
+- `Journey.contentVariant`, `referredByToken`, `allyAnswer` — for A/B, invite and framing analysis
+
+Admin → Impact shows commit rate, reduction rate, released animals, per-product before/committed/check-in, breakdowns by variant, assigned life and ally answer, and the share → visit → invited-commitment funnel (invite rate > 1.0 means the experience spreads on its own). "Released" is stated intent; check-ins measure follow-through. Admin → Export impact CSV gives one row per committed journey.
+
+A/B: edit weights in `src/content/experiments.ts` (default 50/50 encounter vs no encounter).
 
 Watch time is summarised (not heartbeat-spammed). Duplicate client event IDs are ignored.
 
@@ -235,6 +260,12 @@ npx prisma migrate deploy
 
 Other containers, networks, and vhosts remain untouched.
 
+### CDN
+
+Put Cloudflare (free plan) or another CDN in front of Nginx before promoting share links: viral traffic arrives in bursts. `/_next/static/*` is immutable; `/api/share/<token>/card` is sent with `Cache-Control: public, max-age=3600`. Keep `/api/*` (except card images) uncached.
+
+The rate limiter is in-memory (`src/lib/rate-limit.ts`): correct for one container; swap for Redis before running more than one.
+
 ### Health check
 
 `GET /api/health` — used by Docker `HEALTHCHECK` and monitoring.
@@ -262,7 +293,7 @@ Schedule backups independently of other databases on the VPS.
 ## Testing
 
 ```bash
-npm test                 # assignment, rate limit, IP truncation
+npm test                 # impact maths, content integrity, lifestyle, assignment, ics, rate limit
 npm run test:e2e         # full journey (app + DB required)
 ```
 
@@ -284,11 +315,11 @@ Set `ASSIGNMENT_SEED=some-string` for deterministic assignment in automated test
 ## Project layout
 
 ```
-src/app/                 # App Router pages & API routes
-src/components/          # Experience UI, media, admin
-src/lib/                 # Assignment, analytics, auth, validation
+src/app/                 # App Router pages & API routes (/s/<token>, /checkin/<token>, /method)
+src/components/          # Experience UI, impact field, share, media, admin
+src/content/             # Profiles, interactions, products & factors, experiments
+src/lib/                 # Assignment, impact maths, analytics, auth, validation
 prisma/schema.prisma     # Data model
-prisma/content/          # Seedable life profiles (draft)
 prisma/seed.ts
 nginx/                   # Sample server block
 docker-compose.yml

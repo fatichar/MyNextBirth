@@ -1,5 +1,6 @@
 import type { ContentLifeProfile } from "@/lib/content-types";
-import { stagesForFarmed } from "./_stages";
+import { stagesForFarmed, withInteractions } from "./_stages";
+import { broilerInteractions } from "../interactions/broiler-chicken";
 
 export const existingBroilerChicken: ContentLifeProfile = {
   slug: "existing-broiler-chicken",
@@ -13,7 +14,9 @@ export const existingBroilerChicken: ContentLifeProfile = {
   geographicHint: "intensive broiler production (widespread)",
   weight: 200,
   relevanceTags: ["diet.meat"],
-  stages: stagesForFarmed("broiler chicken", "meat chicken", {
+  products: ["chicken"],
+  contentVersion: 2,
+  stages: withInteractions(stagesForFarmed("broiler chicken", "meat chicken", {
     conception: `Parent birds live in separate breeding flocks. Eggs are collected daily, disinfected, and trucked to hatcheries. You are not an egg on a nest under a hen; you are one of tens of thousands of eggs in climate-controlled setters, turned automatically for about three weeks.
 
 Illustration cue: endless incubator trays of eggs under warm orange light.`,
@@ -30,5 +33,5 @@ Illustration cue: dim shed packed with heavy white birds, little empty floor.`,
     end: `Catching crews enter at night under blue or red light to reduce panic. You are grabbed by the legs, crammed into crates, stacked on trucks. At the plant you are hung, stunned, and killed on a high-speed line. Your whole life may have been shorter than a school term.
 
 Illustration cue: stacked chick crates on a truck at dawn; plant silhouette; non-graphic.`,
-  }),
+  }), broilerInteractions),
 };

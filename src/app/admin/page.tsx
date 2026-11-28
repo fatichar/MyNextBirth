@@ -1,5 +1,6 @@
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { getAggregateStats } from "@/lib/analytics";
+import { getImpactStats } from "@/lib/impact-analytics";
 import { prisma } from "@/lib/db";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
@@ -31,8 +32,9 @@ export default async function AdminPage({
   const from = sp.from ? new Date(sp.from) : undefined;
   const to = sp.to ? new Date(sp.to) : undefined;
 
-  const [stats, profiles] = await Promise.all([
+  const [stats, impact, profiles] = await Promise.all([
     getAggregateStats({ from, to }),
+    getImpactStats({ from, to }),
     prisma.lifeProfile.findMany({
       orderBy: [{ earthType: "asc" }, { weight: "desc" }],
       include: { species: true, _count: { select: { stages: true } } },
@@ -42,6 +44,7 @@ export default async function AdminPage({
   return (
     <AdminDashboard
       stats={stats}
+      impact={impact}
       profiles={profiles.map((p) => ({
         id: p.id,
         slug: p.slug,

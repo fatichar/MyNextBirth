@@ -29,11 +29,17 @@ export default function AboutPage() {
           <p className="text-void-300">
             Many people picture their future lives as human by default. This
             experience withholds species choice until after you commit to an
-            Earth. On Existing Earth you are asked a few brief questions about
-            everyday life; then the experience assigns a life from a configurable,
-            weighted set of
-            profiles. The aim is empathy and reflection: to take seriously how
-            everyday human systems shape the lives of other animals.
+            Earth. You answer a few questions about everyday life — including how
+            much of each animal product you eat in a week. On Existing Earth, the
+            life you receive is drawn from the lives those habits help create.
+            At the end you see how many animals your habits add up to over your
+            remaining lifetime, and you can choose to release some of them. The
+            aim is to take seriously how everyday choices shape the lives of
+            other animals — and to make changing them feel possible.{" "}
+            <Link href="/method" className="text-dawn-300 hover:underline">
+              How we calculate
+            </Link>
+            .
           </p>
         </section>
 

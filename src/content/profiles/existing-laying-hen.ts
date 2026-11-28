@@ -1,5 +1,6 @@
 import type { ContentLifeProfile } from "@/lib/content-types";
-import { stagesForFarmed } from "./_stages";
+import { stagesForFarmed, withInteractions } from "./_stages";
+import { layingHenInteractions } from "../interactions/laying-hen";
 
 export const existingLayingHen: ContentLifeProfile = {
   slug: "existing-laying-hen",
@@ -13,7 +14,9 @@ export const existingLayingHen: ContentLifeProfile = {
   geographicHint: "commercial egg production",
   weight: 120,
   relevanceTags: ["diet.eggs"],
-  stages: stagesForFarmed("laying hen", "egg", {
+  products: ["eggs"],
+  contentVersion: 2,
+  stages: withInteractions(stagesForFarmed("laying hen", "egg", {
     birth: `You hatch in the same industrial hatchery world as broilers. Then sexing happens: trained workers or machines separate females from males. Male chicks of laying breeds grow too slowly for meat lines; in many countries they are killed on day one. As a female you continue.
 
 Illustration cue: hatchery sexing table; soft focus on the sorting decision.`,
@@ -30,5 +33,5 @@ Illustration cue: hen in profile; egg on a belt receding into machinery.`,
     end: `Spent hens are thin, feathers worn, bones fragile. They are caught, crated, and trucked to processing for low-value meat. Empty cages wait for the next flock already growing in a rearing house somewhere else.
 
 Illustration cue: empty layer cages in evening light after depopulation.`,
-  }),
+  }), layingHenInteractions),
 };

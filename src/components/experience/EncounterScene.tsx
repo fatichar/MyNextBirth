@@ -56,7 +56,7 @@ export function EncounterScene({ encounter, products, consumption, onViewed }: P
     b.push({ who: "consumer", text: fill(encounter.consumer.arrival) });
     for (const l of encounter.consumer.lines) b.push({ who: "consumer", text: `“${fill(l.text)}”` });
     b.push({ who: "voice" });
-    b.push({ who: "closing", text: encounter.closing });
+    b.push({ who: "closing", text: fill(encounter.closing) });
     return b;
   }, [encounter, order]);
 

@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { formatPercent } from "@/lib/utils";
+import type { ImpactStats } from "@/lib/impact-analytics";
+import { ImpactPanel } from "./ImpactPanel";
+import { StatCard } from "./StatCard";
 
 type Stats = Awaited<
   ReturnType<typeof import("@/lib/analytics").getAggregateStats>
@@ -23,12 +26,13 @@ type ProfileRow = {
 
 type Props = {
   stats: Stats;
+  impact: ImpactStats;
   profiles: ProfileRow[];
   from: string;
   to: string;
 };
 
-export function AdminDashboard({ stats, profiles, from, to }: Props) {
+export function AdminDashboard({ stats, impact, profiles, from, to }: Props) {
   const router = useRouter();
   const [fromVal, setFromVal] = useState(from);
   const [toVal, setToVal] = useState(to);
@@ -85,10 +89,11 @@ export function AdminDashboard({ stats, profiles, from, to }: Props) {
     }
   }
 
-  async function exportCsv() {
+  async function exportCsv(kind: "events" | "impact" = "events") {
     const q = new URLSearchParams();
     if (fromVal) q.set("from", fromVal);
     if (toVal) q.set("to", toVal);
+    q.set("kind", kind);
     window.location.href = `/api/admin/export?${q.toString()}`;
   }
 
@@ -98,7 +103,10 @@ export function AdminDashboard({ stats, profiles, from, to }: Props) {
         <h1 className="font-serif text-3xl">Dashboard</h1>
         <div className="flex gap-2">
           <Button type="button" variant="secondary" size="sm" onClick={() => void exportCsv()}>
-            Export CSV
+            Export events CSV
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void exportCsv("impact")}>
+            Export impact CSV
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => void logout()}>
             Sign out
@@ -138,6 +146,8 @@ export function AdminDashboard({ stats, profiles, from, to }: Props) {
           Apply
         </Button>
       </form>
+
+      <ImpactPanel impact={impact} />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Journeys started" value={String(stats.totals.journeysStarted)} />
@@ -275,15 +285,6 @@ export function AdminDashboard({ stats, profiles, from, to }: Props) {
           </table>
         </div>
       </section>
-    </div>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-void-900/40 p-4">
-      <p className="text-xs uppercase tracking-wider text-void-500">{label}</p>
-      <p className="mt-2 font-serif text-2xl text-void-50">{value}</p>
     </div>
   );
 }

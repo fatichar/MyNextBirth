@@ -35,9 +35,21 @@ export default function PrivacyPage() {
               to choose.
             </li>
             <li>
-              Optional questionnaire answers about everyday habits (for example
-              foods, materials, places you visit, household animals). Anonymous;
-              no name or contact details.
+              Questionnaire answers about everyday habits: weekly servings of
+              animal products, an age range (never your exact age), materials,
+              places you visit, household animals. Anonymous; no name or contact
+              details.
+            </li>
+            <li>
+              What you change on the final screen (adjusted weekly servings),
+              whether you chose a 30-day trial, and — if you use the check-in
+              link — what you report 30 days later.
+            </li>
+            <li>
+              Interactions inside the experience: escape attempts, whether you
+              saw the encounter scene and your answer to “whose side were you
+              on?”, and which version of the content you saw (we compare
+              versions to learn what helps).
             </li>
             <li>Assigned life profile (species / industry context).</li>
             <li>
@@ -64,10 +76,11 @@ export default function PrivacyPage() {
         <section className="mt-10 space-y-4">
           <h2 className="font-serif text-2xl text-void-50">Why we collect it</h2>
           <p className="text-void-300">
-            First-party analytics help evaluate whether this thought experiment
-            encourages reflection: whether people complete the journey, open life
-            stages, and change or retain their Earth choice after assignment. This
-            is educational measurement, not advertising profiling.
+            First-party analytics measure whether this experience actually helps
+            people move away from animal products: whether they complete it,
+            what they change, whether it lasts, and whether they pass it on.
+            This is impact measurement for a non-commercial project, not
+            advertising profiling.
           </p>
         </section>
 
@@ -105,9 +118,14 @@ export default function PrivacyPage() {
         <section className="mt-10 space-y-4">
           <h2 className="font-serif text-2xl text-void-50">Sharing</h2>
           <p className="text-void-300">
-            Result share cards do not include your unique journey identifier.
-            Public aggregate charts never expose small demographic segments that
-            could identify a visitor.
+            If you share your commitment, the link contains a random share token
+            — not your journey ID — and shows only how many animals you
+            released. We count how many times it was shared and opened, and
+            whether people who open it start the experience, so we can see if
+            it spreads. Your 30-day check-in link is a separate, private token:
+            anyone who has it can submit your check-in, so keep it to yourself.
+            Public aggregate charts never expose small segments that could
+            identify a visitor.
           </p>
         </section>
 

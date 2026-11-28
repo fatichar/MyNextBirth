@@ -1,5 +1,6 @@
 import type { ContentLifeProfile } from "@/lib/content-types";
-import { stagesForFarmed } from "./_stages";
+import { stagesForFarmed, withInteractions } from "./_stages";
+import { dairyCowInteractions } from "../interactions/dairy-cow";
 
 export const existingDairyCow: ContentLifeProfile = {
   slug: "existing-dairy-cow",
@@ -13,7 +14,9 @@ export const existingDairyCow: ContentLifeProfile = {
   geographicHint: "common industrial and commercial systems in many countries",
   weight: 80,
   relevanceTags: ["diet.dairy"],
-  stages: stagesForFarmed("dairy cow", "dairy", {
+  products: ["dairy", "beef"],
+  contentVersion: 2,
+  stages: withInteractions(stagesForFarmed("dairy cow", "dairy", {
     conception: `Your mother is a dairy cow brought back into pregnancy so she will lactate again. Staff may use hormones and timed artificial insemination. A technician passes a long instrument through her cervix and deposits semen from a bull she will never meet — often a bull kept only for collection at a breeding centre.
 
 You are not conceived because a herd chose its own structure. You are conceived because the milk market needs another lactation cycle. The barn is cool, metal, and routine. Other cows wait in a holding pen, chewing, already knowing the pattern of gates.
@@ -50,5 +53,5 @@ Illustration cue: same cow in the same stall across seasons — only the calf pe
 Your meat enters low-value products; your hide may become leather. The farm replaces you with a younger heifer already waiting in the pens you once occupied.
 
 Illustration cue: dairy cull cows in a holding pen at dusk outside a plant; non-graphic, solemn.`,
-  }),
+  }), dairyCowInteractions),
 };

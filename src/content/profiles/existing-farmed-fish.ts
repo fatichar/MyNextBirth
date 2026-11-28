@@ -1,5 +1,6 @@
 import type { ContentLifeProfile } from "@/lib/content-types";
-import { scene } from "./_stages";
+import { scene, withInteractions } from "./_stages";
+import { farmedFishInteractions } from "../interactions/farmed-fish";
 
 export const existingFarmedFish: ContentLifeProfile = {
   slug: "existing-farmed-fish",
@@ -13,7 +14,9 @@ export const existingFarmedFish: ContentLifeProfile = {
   geographicHint: "common aquaculture systems",
   weight: 150,
   relevanceTags: ["diet.fish"],
-  stages: [
+  products: ["fish", "shrimp"],
+  contentVersion: 2,
+  stages: withInteractions([
     {
       slug: "hatching",
       title: "Hatching or stocking",
@@ -50,5 +53,5 @@ Illustration cue: harvest nets and ice bins on a grey morning deck; non-graphic.
       media: scene("Aquaculture harvest on a boat deck"),
       sources: [],
     },
-  ],
+  ], farmedFishInteractions),
 };
