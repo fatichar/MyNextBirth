@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "About",
+  description:
+    "What MyNextBirth is, how the thought experiment works, and its limits as evidence.",
+};
+
+export default function AboutPage() {
+  return (
+    <div className="min-h-[100dvh] bg-void-950 text-void-100">
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <Link
+          href="/"
+          className="text-sm text-dawn-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dawn-300 rounded"
+        >
+          ← Back to the experience
+        </Link>
+        <h1 className="mt-8 font-serif text-4xl text-void-50">About</h1>
+        <p className="mt-4 text-lg text-void-300">
+          MyNextBirth is an interactive ethical thought experiment. It invites
+          you to imagine waiting before birth, choose the kind of Earth you would
+          accept, and then discover which life you might receive on that Earth.
+        </p>
+
+        <section className="mt-10 space-y-4">
+          <h2 className="font-serif text-2xl text-void-50">The idea</h2>
+          <p className="text-void-300">
+            Many people picture their future lives as human by default. This
+            experience withholds species choice until after you commit to an
+            Earth. On Existing Earth you are asked a few brief questions about
+            everyday life; then the experience assigns a life from a configurable,
+            weighted set of
+            profiles. The aim is empathy and reflection: to take seriously how
+            everyday human systems shape the lives of other animals.
+          </p>
+        </section>
+
+        <section className="mt-10 space-y-4">
+          <h2 className="font-serif text-2xl text-void-50">Tone and limits</h2>
+          <p className="text-void-300">
+            The project advocates for veganism while insisting on factual
+            credibility. Draft content is clearly marked. Wild life on a vegan
+            Earth is not romanticised: hunger, predation, disease, and natural
+            death remain. The ethical distinction highlighted is intentional human
+            breeding and exploitation for avoidable purposes.
+          </p>
+          <p className="text-void-300">
+            Results and aggregates are{" "}
+            <strong className="font-medium text-void-100">
+              not a scientific opinion poll
+            </strong>
+            . Self-selection, abandonment, and framing affect outcomes.
+          </p>
+        </section>
+
+        <section className="mt-10 space-y-4">
+          <h2 className="font-serif text-2xl text-void-50">How to use it</h2>
+          <ol className="list-decimal space-y-2 pl-5 text-void-300">
+            <li>Begin in the place before birth.</li>
+            <li>Choose Existing Earth or Vegan Earth.</li>
+            <li>Receive a randomly assigned life for that Earth.</li>
+            <li>Explore life stages at your own pace (text or video).</li>
+            <li>Choose again — retain or change — and see anonymous aggregates.</li>
+          </ol>
+        </section>
+
+        <p className="mt-12">
+          <Link
+            href="/"
+            className="inline-flex rounded-full bg-dawn-500/90 px-6 py-3 text-void-950 hover:bg-dawn-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dawn-300"
+          >
+            Start the experience
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}

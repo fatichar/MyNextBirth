@@ -1,0 +1,305 @@
+// MyNextBirth — PostgreSQL schema
+// First-party journey analytics + editable content model
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Content: species, life profiles, stages, media (editable via seed / admin)
+// ---------------------------------------------------------------------------
+
+enum EarthType {
+  EXISTING
+  VEGAN
+}
+
+enum MediaProvider {
+  SELF_HOSTED
+  YOUTUBE_PRIVACY
+  VIMEO
+  PLACEHOLDER
+}
+
+enum JourneyStatus {
+  STARTED
+  EARTH_CHOSEN
+  SPECIES_ASSIGNED
+  LIFE_VIEWING
+  REFLECTING
+  COMPLETED
+  ABANDONED
+}
+
+enum EventType {
+  PAGE_VISIT
+  JOURNEY_STARTED
+  EARTH_CHOSEN
+  LIFESTYLE_SUBMITTED
+  SPECIES_ASSIGNED
+  STAGE_OPENED
+  VIDEO_STARTED
+  VIDEO_PAUSED
+  VIDEO_COMPLETED
+  VIDEO_SKIPPED
+  VIDEO_REPLAYED
+  TEXT_ONLY_CHOSEN
+  REFLECTION_VIEWED
+  FINAL_CHOICE_SUBMITTED
+  JOURNEY_COMPLETED
+  SHARE_CARD_VIEWED
+}
+
+model Species {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String   @db.Text
+  category    String // e.g. farmed, wild, human, companion
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lifeProfiles LifeProfile[]
+}
+
+/// A concrete life path (species + use/industry + context + earth type)
+model LifeProfile {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  speciesId       String
+  earthType       EarthType
+  /// Human-readable label, e.g. "Dairy cow in intensive production"
+  title           String
+  /// Short blurb shown at assignment reveal
+  summary         String    @db.Text
+  sex             String? // female | male | mixed | not_applicable
+  industryOrUse   String? // dairy, beef, eggs, meat, lab, entertainment, sanctuary, wild, none
+  geographicHint  String? // e.g. "common industrial systems in many countries"
+  weight          Int       @default(100) // relative assignment weight
+  enabled         Boolean   @default(true)
+  /// Content is draft sample text until fact-checked
+  isDraftContent  Boolean   @default(true)
+  sensitivityNote String?   @db.Text
+  /// Tags used to match lifestyle answers (e.g. diet.dairy, labor.slaughter)
+  relevanceTags   String[]  @default([])
+  /// If true, only used when no lifestyle-matched profiles remain
+  isFallback      Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  species      Species           @relation(fields: [speciesId], references: [id])
+  stages       LifeStage[]
+  assignments  Journey[]         @relation("AssignedLife")
+  sampleSeeds  SampleJourneyRef[]
+
+  @@index([earthType, enabled])
+  @@index([speciesId])
+}
+
+model LifeStage {
+  id              String  @id @default(cuid())
+  lifeProfileId   String
+  slug            String
+  title           String
+  /// Order within this life (0-based)
+  sortOrder       Int
+  /// Contextual explanation (draft-safe wording)
+  description     String  @db.Text
+  /// Optional non-graphic text alternative
+  textOnlyVersion String? @db.Text
+  transcript      String? @db.Text
+  sensitivityNote String? @db.Text
+  isIntense       Boolean @default(false)
+  enabled         Boolean @default(true)
+
+  lifeProfile LifeProfile    @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+  media       MediaAsset[]
+  sources     SourceRef[]
+  stageEvents InteractionEvent[]
+  watchSummaries VideoWatchSummary[]
+
+  @@unique([lifeProfileId, slug])
+  @@index([lifeProfileId, sortOrder])
+}
+
+model MediaAsset {
+  id           String        @id @default(cuid())
+  lifeStageId  String
+  provider     MediaProvider @default(PLACEHOLDER)
+  /// URL for self-hosted file or embed page
+  url          String
+  /// Privacy-enhanced embed URL if different
+  embedUrl     String?
+  posterUrl    String?
+  durationSec  Int?
+  altText      String?
+  caption      String?
+  /// License / attribution note
+  attribution  String?
+  sortOrder    Int           @default(0)
+  enabled      Boolean       @default(true)
+
+  lifeStage LifeStage @relation(fields: [lifeStageId], references: [id], onDelete: Cascade)
+
+  @@index([lifeStageId])
+}
+
+model SourceRef {
+  id            String    @id @default(cuid())
+  lifeStageId   String
+  title         String
+  publisher     String?
+  url           String?
+  publishedDate String? // ISO date string or year
+  accessDate    String? // ISO date when we accessed it
+  notes         String?   @db.Text
+  sortOrder     Int       @default(0)
+
+  lifeStage LifeStage @relation(fields: [lifeStageId], references: [id], onDelete: Cascade)
+
+  @@index([lifeStageId])
+}
+
+// ---------------------------------------------------------------------------
+// Journeys & analytics (anonymous)
+// ---------------------------------------------------------------------------
+
+model Journey {
+  id              String        @id @default(cuid())
+  /// Public anonymous ID (UUID) stored in cookie / localStorage
+  publicId        String        @unique @default(uuid())
+  status          JourneyStatus @default(STARTED)
+  startedAt       DateTime      @default(now())
+  completedAt     DateTime?
+  lastActiveAt    DateTime      @default(now())
+
+  /// Referral / campaign (first-touch)
+  referrer        String?
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  utmContent      String?
+  utmTerm         String?
+
+  /// Do Not Track was set at start
+  dnt             Boolean       @default(false)
+
+  /// Optional truncated/hashed request fingerprint for abuse only (never raw IP)
+  requestKeyHash  String?
+
+  userAgentHash   String?
+  /// Coarse viewport class only, e.g. mobile | tablet | desktop
+  deviceClass     String?
+
+  initialEarth    EarthType?
+  finalEarth      EarthType?
+  choiceChanged   Boolean?
+  /// Milliseconds from start to first earth choice
+  timeToEarthMs   Int?
+  /// Total journey duration when completed
+  totalDurationMs Int?
+
+  /// Anonymous lifestyle MCQ answers used to filter Existing Earth assignment
+  lifestyleAnswers Json?
+
+  assignedLifeId  String?
+  assignedLife    LifeProfile?  @relation("AssignedLife", fields: [assignedLifeId], references: [id])
+
+  /// Idempotency / anti-duplicate for completion
+  completionToken String?       @unique
+
+  events          InteractionEvent[]
+  watchSummaries  VideoWatchSummary[]
+  earthChoices    EarthChoice[]
+
+  @@index([status])
+  @@index([startedAt])
+  @@index([completedAt])
+  @@index([initialEarth])
+  @@index([finalEarth])
+  @@index([assignedLifeId])
+  @@index([utmCampaign])
+}
+
+model EarthChoice {
+  id        String    @id @default(cuid())
+  journeyId String
+  phase     String // initial | final
+  earth     EarthType
+  /// Time spent on choice screen before selecting (ms)
+  timeToChooseMs Int?
+  createdAt DateTime  @default(now())
+
+  journey Journey @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@unique([journeyId, phase])
+  @@index([earth, phase])
+}
+
+model InteractionEvent {
+  id          String    @id @default(cuid())
+  journeyId   String
+  type        EventType
+  /// Client-generated idempotency key to drop duplicates
+  clientEventId String?
+  lifeStageId String?
+  payload     Json?
+  createdAt   DateTime  @default(now())
+
+  journey   Journey    @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  lifeStage LifeStage? @relation(fields: [lifeStageId], references: [id], onDelete: SetNull)
+
+  @@unique([journeyId, clientEventId])
+  @@index([journeyId, type])
+  @@index([type, createdAt])
+  @@index([createdAt])
+}
+
+/// Accumulated video watch stats per stage (not heartbeats)
+model VideoWatchSummary {
+  id              String   @id @default(cuid())
+  journeyId       String
+  lifeStageId     String
+  mediaAssetId    String?
+  startedCount    Int      @default(0)
+  completedCount  Int      @default(0)
+  skipCount       Int      @default(0)
+  replayCount     Int      @default(0)
+  /// Accumulated watched seconds (sum of segments)
+  watchedSeconds  Float    @default(0)
+  /// Best single-session percentage 0–100
+  maxPercent      Float    @default(0)
+  textOnlyUsed    Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+
+  journey   Journey   @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  lifeStage LifeStage @relation(fields: [lifeStageId], references: [id], onDelete: Cascade)
+
+  @@unique([journeyId, lifeStageId])
+  @@index([lifeStageId])
+}
+
+/// Seeded demo journeys for docs/dev (not real visitors)
+model SampleJourneyRef {
+  id            String @id @default(cuid())
+  label         String
+  lifeProfileId String
+  lifeProfile   LifeProfile @relation(fields: [lifeProfileId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// App settings (weights overrides, feature flags)
+// ---------------------------------------------------------------------------
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

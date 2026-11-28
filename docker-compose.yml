@@ -1,0 +1,46 @@
+# MyNextBirth — self-contained app container
+#
+# Does NOT publish ports 80, 443, or 3000 on the public interface.
+# Binds only to loopback on HOST_PORT (default 10020) for Nginx on the host.
+#
+# Does NOT create a PostgreSQL container — use the existing VPS PostgreSQL
+# and set DATABASE_URL in .env to a dedicated database/user for this app.
+#
+# Does NOT join or modify other projects' Docker networks by default.
+
+services:
+  mynextbirth:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mynextbirth_app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+    ports:
+      # Host loopback only — change HOST_PORT in .env if 10020 is taken
+      - "127.0.0.1:${HOST_PORT:-10020}:3000"
+    # Optional: if Postgres is reachable only via host network, uncomment:
+    # extra_hosts:
+    #   - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-qO-",
+          "http://127.0.0.1:3000/api/health",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
