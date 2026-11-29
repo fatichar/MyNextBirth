@@ -58,7 +58,7 @@ export function CheckinForm({ token, data }: Props) {
         <h1 className="font-serif text-4xl">Thank you.</h1>
         <p className="text-lg text-void-300">
           {impact.released > 0.005
-            ? `At this week's habits, ${formatAnimals(impact.released)} animals are released from your next lives compared with where you started.`
+            ? `At this week's habits, ${formatAnimals(impact.released)} fewer animals are needed over the rest of your life, compared with where you started.`
             : "Every attempt counts. The offer stands: the field is still there whenever you want to open the gate."}
         </p>
         <Link href="/" className="text-dawn-300 underline-offset-2 hover:underline">

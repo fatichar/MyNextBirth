@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const site = getSiteName();
   const title =
     c && c.animalsReleased > 0
-      ? `Someone released ${formatAnimals(c.animalsReleased)} animals from their next lives`
+      ? `Someone opened the gate for ${formatAnimals(c.animalsReleased)} animals`
       : `${site} — what would your next birth be?`;
   const description = "Choose the Earth of your next birth, then live the life you may receive. Anonymous, ~10 minutes.";
   const image = { url: `/api/share/${token}/card`, width: 1200, height: 630 };
@@ -48,9 +48,14 @@ export default async function ShareLanding({ params }: Params) {
         <p className="text-sm uppercase tracking-[0.3em] text-dawn-400/80">An invitation</p>
         <h1 className="font-serif text-4xl leading-tight sm:text-5xl">
           {released > 0
-            ? `Someone you know just released ${formatAnimals(released)} animals from their next lives.`
+            ? `Someone you know just opened the gate for ${formatAnimals(released)} animals.`
             : "Someone you know just imagined their next birth."}
         </h1>
+        {released > 0 && (
+          <p className="text-lg text-void-200">
+            The ones their plate would have needed for the rest of their life.
+          </p>
+        )}
         <p className="text-lg text-void-300">
           Before you are born, you choose the Earth you will be born on. Then you live the life
           you are given. What would yours be?

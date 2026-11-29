@@ -37,11 +37,13 @@ export function renderShareCard(released: number | null) {
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ display: "flex", fontSize: hasCommitment ? 76 : 68, lineHeight: 1.1, maxWidth: 1000 }}>
             {hasCommitment
-              ? `I just released ${formatAnimals(released!)} animals from my next lives.`
+              ? `I just opened the gate for ${formatAnimals(released!)} animals.`
               : "Your next life is about to begin."}
           </div>
           <div style={{ display: "flex", fontSize: 36, color: "#a9a2c4" }}>
-            {hasCommitment ? "What would your next birth be?" : "Which Earth would you choose to be born on?"}
+            {hasCommitment
+              ? "The ones my plate would have needed for the rest of my life."
+              : "Which Earth would you choose to be born on?"}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 18 }}>

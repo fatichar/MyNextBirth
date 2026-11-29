@@ -35,6 +35,7 @@ export const ENV: Record<SceneEnv, EnvSpec> = {
   netpen: { barrierX: 760, minX: 120, floorY: 300, water: true, bottomY: 480, beyondX: 0, blocked: "Net. Everywhere, net.", heroX: 330 },
   meadow: { barrierX: null, minX: 60, floorY: 470, beyondX: 0, blocked: "", heroX: 260 },
   sea: { barrierX: null, minX: 60, floorY: 300, water: true, bottomY: 540, beyondX: 0, blocked: "", heroX: 300 },
+  shop: { barrierX: 560, minX: 200, floorY: 470, beyondX: 0, blocked: "Wire.", heroX: 380 },
 };
 
 /** Deterministic pseudo-random in [0,1) so art is stable between renders. */
@@ -370,6 +371,35 @@ export function Backdrop({ env, still }: { env: SceneEnv; still: boolean }) {
           <Motes n={26} color="#a9c4d8" area={[60, 160, 940, 580]} still={still} rise />
         </g>
       );
+    case "shop":
+      return (
+        <g>
+          <Sky id="shop-s" stops={["#5a5560", "#8a7a6a", "#3a3040"]} />
+          {/* Buildings across the street */}
+          <rect x={0} y={60} width={1000} height={410} fill="#2a2433" />
+          {Array.from({ length: 6 }, (_, i) => (
+            <rect key={i} x={40 + i * 90} y={90} width={50} height={60} fill="#e9bc7e" opacity={0.18} />
+          ))}
+          {/* The shop: awning, sign, dark interior, hooks */}
+          <rect x={570} y={150} width={430} height={320} fill="#17131f" />
+          <rect x={580} y={70} width={400} height={50} rx={4} fill="#c74a3a" opacity={0.85} />
+          <text x={780} y={104} textAnchor="middle" fontSize={30} fontFamily="sans-serif" fontWeight={700} fill="#fdf8f0">
+            FRESH CHICKEN
+          </text>
+          {Array.from({ length: 9 }, (_, i) => (
+            <path key={i} d={`M${570 + i * 48} 125 h48 v28 q-24 16 -48 0 Z`} fill={i % 2 ? "#e8e6ef" : "#c74a3a"} opacity={0.8} />
+          ))}
+          <line x1={600} y1={200} x2={980} y2={200} stroke="#8b9bb4" strokeWidth={3} />
+          {Array.from({ length: 7 }, (_, i) => (
+            <path key={i} d={`M${620 + i * 55} 200 v18 q0 10 -8 10`} fill="none" stroke="#8b9bb4" strokeWidth={2} />
+          ))}
+          <rect x={590} y={240} width={70} height={14} fill="#e8f0ff" opacity={0.7} />
+          {/* Street */}
+          <rect x={0} y={470} width={1000} height={130} fill="#1c1824" />
+          <line x1={0} y1={470} x2={1000} y2={470} stroke="#43385b" strokeWidth={2} />
+          <Motes n={14} color="#f2d8b0" area={[0, 120, 1000, 460]} still={still} />
+        </g>
+      );
     case "meadow":
       return (
         <g>
@@ -440,4 +470,20 @@ export function Barrier({ env, flash }: { env: SceneEnv; flash: boolean }) {
     default:
       return null;
   }
+}
+
+/** The shop counter and chopping block, drawn in front of the butcher. */
+export function ShopCounter() {
+  return (
+    <g>
+      <rect x={600} y={370} width={390} height={100} fill="#3a3040" stroke="#7f74a3" strokeWidth={2} />
+      {Array.from({ length: 6 }, (_, i) => (
+        <rect key={i} x={612 + i * 63} y={384} width={52} height={72} fill="none" stroke="#5a4f6a" strokeWidth={1.5} />
+      ))}
+      <rect x={600} y={362} width={390} height={10} fill="#8b9bb4" />
+      <ellipse cx={880} cy={352} rx={55} ry={14} fill="#6c4a3a" />
+      <rect x={825} y={340} width={110} height={22} fill="#6c4a3a" />
+      <ellipse cx={880} cy={340} rx={55} ry={12} fill="#8a6248" />
+    </g>
+  );
 }

@@ -21,9 +21,9 @@ test.describe("complete journey", () => {
     }
   });
 
-  test("The world as it is → life game → gate → commitment → share", async ({ page }) => {
+  test("The world as it is → chicken film → gate → commitment → share", async ({ page }) => {
     test.setTimeout(180_000); // a played-through life takes a couple of minutes
-    await page.goto("/");
+    await page.goto("/?film=fast");
     await expect(
       page.getByRole("heading", { name: /Your next life is about to begin/i })
     ).toBeVisible();
@@ -34,10 +34,11 @@ test.describe("complete journey", () => {
     });
     await page.getByRole("button", { name: /The world as it is/i }).click();
 
-    // One screen: four sliders (zero = never) and an age
+    // One screen: the chicken slider (zero = never) and an age
     await expect(page.getByRole("heading", { name: /In a normal week, I eat/i })).toBeVisible({ timeout: 15000 });
     await expect(page.getByLabel("Eggs", { exact: true })).toHaveCount(0);
-    await answerFood(page, { Chicken: 4, Dairy: 7 });
+    await expect(page.getByLabel("Dairy", { exact: true })).toHaveCount(0);
+    await answerFood(page, { Chicken: 4 });
     await page.getByRole("button", { name: "25–34" }).click();
     await page.getByRole("button", { name: "Be born" }).click();
 
@@ -45,17 +46,14 @@ test.describe("complete journey", () => {
     await page.getByRole("button", { name: "Be born" }).click();
     await page.getByRole("button", { name: "Open my eyes" }).click({ timeout: 15000 });
 
-    // The life: press Next (Enter) through it, trying one thing wherever asked
+    // The life is a film (placeholders until clips exist; ?film=fast shortens them).
+    // Act on the first prompt, let the rest time out on their own.
+    // Play the first game (make room): peck a few times, then let the film run on.
+    const crowd = page.getByRole("application", { name: /Make room/ });
+    await crowd.waitFor({ timeout: 30000 });
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowLeft"]) await page.keyboard.press(key);
     const wake = page.getByRole("button", { name: "Wake up" });
-    for (let i = 0; i < 200 && !(await wake.isVisible()); i++) {
-      const next = page.getByRole("button", { name: "Next →" });
-      if ((await next.isVisible()) && (await next.isDisabled())) {
-        const act = page.locator("div.mx-auto.max-w-3xl button").filter({ hasNotText: "Next →" }).first();
-        if ((await act.count()) && (await act.isEnabled())) await act.click();
-      }
-      await page.keyboard.press("Enter");
-      await page.waitForTimeout(250);
-    }
+    await wake.waitFor({ timeout: 90000 });
     await wake.click();
 
     await expect(page.getByRole("heading", { name: /waiting behind your fence/i })).toBeVisible({ timeout: 15000 });
@@ -77,7 +75,7 @@ test.describe("complete journey", () => {
     expect(png.headers()["content-type"]).toContain("image/png");
 
     await page.goto(`/s/${token}`);
-    await expect(page.getByRole("heading", { name: /released .* animals/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /opened the gate for .* animals/i })).toBeVisible();
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
       new RegExp(`/api/share/${token}/card`)

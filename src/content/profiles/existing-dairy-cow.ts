@@ -6,6 +6,7 @@ export const existingDairyCow: ContentLifeProfile = {
   slug: "existing-dairy-cow",
   speciesSlug: "cattle",
   earthType: "EXISTING",
+  active: false,
   title: "Dairy cow in a commercial production system",
   summary:
     "You are a female cow kept for milk. Your years are organised around pregnancy, separation from calves, the milking parlour, and eventual slaughter when yield falls.",

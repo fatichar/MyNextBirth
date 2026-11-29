@@ -20,7 +20,8 @@ export type SceneEnv =
   | "tank"
   | "netpen"
   | "meadow"
-  | "sea";
+  | "sea"
+  | "shop";
 
 /** How the hero animates when the player tries an action. */
 export type Move =

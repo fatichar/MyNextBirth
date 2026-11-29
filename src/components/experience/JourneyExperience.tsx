@@ -7,6 +7,8 @@ import { motion } from "framer-motion";
 import { EarthChoiceCard } from "./EarthChoiceCard";
 import { SpeciesReveal } from "./SpeciesReveal";
 import { LifeGame } from "@/components/game/LifeGame";
+import { FilmPlayer } from "@/components/film/FilmPlayer";
+import { filmForLife } from "@/content/film";
 import { ResultsView } from "./ResultsView";
 import {
   apiAssignLife,
@@ -412,7 +414,19 @@ export function JourneyExperience() {
           <SpeciesReveal assigned={assigned} onContinue={() => setPhase("life")} />
         )}
 
-        {phase === "life" && assigned && publicId && (
+        {phase === "life" && assigned && publicId && filmForLife(assigned.slug) && (
+          <FilmPlayer
+            film={filmForLife(assigned.slug)!}
+            journeyPublicId={publicId}
+            assigned={assigned}
+            showEncounter={getVariant(contentVariant).encounter}
+            onEscapeAttempt={() => setEscapeAttempts((n) => n + 1)}
+            onEncounterViewed={() => setEncounterSeen(true)}
+            onDone={() => setPhase("impact")}
+          />
+        )}
+
+        {phase === "life" && assigned && publicId && !filmForLife(assigned.slug) && (
           <LifeGame
             journeyPublicId={publicId}
             assigned={assigned}

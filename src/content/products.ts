@@ -164,7 +164,7 @@ export const PRODUCTS: Product[] = [
  * The rest of PRODUCTS stays in the model (factors, /method, old journeys)
  * but is not asked and always counts as zero for new journeys.
  */
-export const SURVEY_PRODUCT_IDS: ProductId[] = ["dairy", "chicken", "lamb", "fish"];
+export const SURVEY_PRODUCT_IDS: ProductId[] = ["chicken"];
 
 export const PRODUCT_IDS = PRODUCTS.map((p) => p.id) as [ProductId, ...ProductId[]];
 

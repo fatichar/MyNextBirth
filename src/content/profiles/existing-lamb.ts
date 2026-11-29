@@ -5,6 +5,7 @@ export const existingLamb: ContentLifeProfile = {
   slug: "existing-lamb",
   speciesSlug: "sheep",
   earthType: "EXISTING",
+  active: false,
   title: "Lamb raised for meat",
   summary:
     "You are a lamb raised primarily for meat — from lambing paddock or shed to slaughter at a young age.",

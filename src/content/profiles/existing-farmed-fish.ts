@@ -6,6 +6,7 @@ export const existingFarmedFish: ContentLifeProfile = {
   slug: "existing-farmed-fish",
   speciesSlug: "fish-farmed",
   earthType: "EXISTING",
+  active: false,
   title: "Farmed fish",
   summary:
     "You are raised in aquaculture — tanks, ponds, or sea cages — until harvest removes you from the water.",

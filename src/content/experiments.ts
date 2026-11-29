@@ -21,7 +21,7 @@ export const CONTENT_VARIANTS: ContentVariant[] = [
     weight: 50,
     encounter: true,
     shareText:
-      "I just released {n} animals from my next lives. What would your next birth be?",
+      "I just opened the gate for {n} animals my plate would have needed in this life. What would your next birth be?",
     description: "Full experience: escape attempts + activist/consumer encounter.",
   },
   {
@@ -29,7 +29,7 @@ export const CONTENT_VARIANTS: ContentVariant[] = [
     weight: 50,
     encounter: false,
     shareText:
-      "I just released {n} animals from my next lives. What would your next birth be?",
+      "I just opened the gate for {n} animals my plate would have needed in this life. What would your next birth be?",
     description: "Control: escape attempts, no encounter scene.",
   },
 ];

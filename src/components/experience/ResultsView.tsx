@@ -109,7 +109,7 @@ export function ResultsView({ commit, initial, committed, contentVariant, onRest
           // eslint-disable-next-line @next/next/no-img-element -- server-rendered PNG card
           <img
             src={`/api/share/${commit.shareToken}/card`}
-            alt={`Share card: I just released ${formatAnimals(released)} animals from my next lives.`}
+            alt={`Share card: I just opened the gate for ${formatAnimals(released)} animals.`}
             className="mx-auto w-full max-w-md rounded-2xl border border-white/10"
             width={1200}
             height={630}
