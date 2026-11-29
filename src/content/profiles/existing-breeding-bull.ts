@@ -5,6 +5,7 @@ export const existingBreedingBull: ContentLifeProfile = {
   slug: "existing-breeding-bull",
   speciesSlug: "cattle",
   earthType: "EXISTING",
+  active: false,
   title: "Breeding bull used for semen collection",
   summary:
     "You are a bull kept so humans can collect and sell your semen — genetics without a herd life.",

@@ -6,13 +6,10 @@ import { test, expect, type Page } from "@playwright/test";
  * Skips automatically if the health check fails (no DB).
  */
 
+/** Sliders start at zero ("none"), so only non-zero answers need setting. */
 async function answerFood(page: Page, values: Record<string, number>) {
   for (const [label, v] of Object.entries(values)) {
-    if (v === 0) {
-      await page.getByRole("button", { name: `None — I don't eat ${label.toLowerCase()}` }).click();
-    } else {
-      await page.getByLabel(label, { exact: true }).fill(String(v));
-    }
+    await page.getByLabel(label, { exact: true }).fill(String(v));
   }
 }
 
@@ -24,66 +21,50 @@ test.describe("complete journey", () => {
     }
   });
 
-  test("Existing Earth → life → reflection → impact → commitment → share", async ({ page }) => {
+  test("The world as it is → life game → gate → commitment → share", async ({ page }) => {
+    test.setTimeout(180_000); // a played-through life takes a couple of minutes
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: /Your next life is about to begin/i })
     ).toBeVisible();
 
-    await page.getByRole("button", { name: /I am ready|Start from the beginning/i }).click();
+    await page.getByRole("button", { name: /I’m ready|Start again/i }).click();
     await expect(page.getByRole("heading", { name: /Where will you be born/i })).toBeVisible({
       timeout: 15000,
     });
-    await page.getByRole("button", { name: /Existing Earth/i }).first().click();
+    await page.getByRole("button", { name: /The world as it is/i }).click();
 
-    await expect(
-      page.getByRole("heading", { name: /A few questions about everyday life/i })
-    ).toBeVisible({ timeout: 15000 });
-
-    // Next is blocked until every slider is touched
-    await expect(page.getByRole("button", { name: /^Next$/ })).toBeDisabled();
-    await answerFood(page, {
-      Chicken: 4,
-      Eggs: 0,
-      Dairy: 7,
-      Fish: 0,
-      "Prawns / shrimp": 0,
-      Pork: 0,
-      Beef: 0,
-      "Lamb, mutton or goat": 0,
-    });
-    await page.getByRole("button", { name: /^Next$/ }).click();
-
+    // One screen: four sliders (zero = never) and an age
+    await expect(page.getByRole("heading", { name: /In a normal week, I eat/i })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByLabel("Eggs", { exact: true })).toHaveCount(0);
+    await answerFood(page, { Chicken: 4, Dairy: 7 });
     await page.getByRole("button", { name: "25–34" }).click();
-    await page.getByRole("button", { name: /^Next$/ }).click();
+    await page.getByRole("button", { name: "Be born" }).click();
 
-    for (let i = 0; i < 3; i++) {
-      await page.getByRole("button", { name: /None of these/ }).first().click();
-      await page.getByRole("button", { name: /^Next$/ }).click();
+    await expect(page.getByText(/You don.t get to choose/i)).toBeVisible({ timeout: 15000 });
+    await page.getByRole("button", { name: "Be born" }).click();
+    await page.getByRole("button", { name: "Open my eyes" }).click({ timeout: 15000 });
+
+    // The life: press Next (Enter) through it, trying one thing wherever asked
+    const wake = page.getByRole("button", { name: "Wake up" });
+    for (let i = 0; i < 200 && !(await wake.isVisible()); i++) {
+      const next = page.getByRole("button", { name: "Next →" });
+      if ((await next.isVisible()) && (await next.isDisabled())) {
+        const act = page.locator("div.mx-auto.max-w-3xl button").filter({ hasNotText: "Next →" }).first();
+        if ((await act.count()) && (await act.isEnabled())) await act.click();
+      }
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(250);
     }
-    await page.getByRole("button", { name: /None of these/ }).first().click();
-    await page.getByRole("button", { name: /^Continue$/ }).click();
+    await wake.click();
 
-    await expect(page.getByText(/One more condition/i)).toBeVisible({ timeout: 15000 });
-    await page.getByRole("button", { name: /Assign my next life/i }).click();
-    await expect(page.getByText(/Your assigned life/i)).toBeVisible({ timeout: 10000 });
-    await page.getByRole("button", { name: /Enter this life/i }).click();
+    await expect(page.getByRole("heading", { name: /waiting behind your fence/i })).toBeVisible({ timeout: 15000 });
+    // Commitment needs a change first
+    await expect(page.getByRole("button", { name: /Pick a change above/ })).toBeDisabled();
+    await page.getByRole("button", { name: /Half as much/ }).click();
+    await page.getByRole("button", { name: /Open the gate for/ }).click({ force: true });
 
-    await expect(page.getByText(/A life you may receive/i)).toBeVisible();
-    await page.getByRole("button", { name: /Continue to reflection/i }).click();
-
-    await expect(page.getByRole("heading", { name: /This life did not come from nowhere/i })).toBeVisible();
-    await page.getByRole("button", { name: /Vegan Earth/i }).first().click();
-
-    await expect(page.getByText(/The life you are still in/i)).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText(/Move a slider below/)).toBeVisible();
-    await page.getByLabel("Chicken", { exact: true }).fill("2");
-    await expect(page.getByText(/released$/)).toBeVisible();
-    await page.getByRole("button", { name: /try this for 30 days/i }).click();
-
-    await expect(page.getByRole("heading", { name: /You opened the gate for/i })).toBeVisible({
-      timeout: 15000,
-    });
+    await expect(page.getByText(/lives walked out of your gate/i)).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole("button", { name: /Copy link/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Add a reminder to my calendar/ })).toBeVisible();
 

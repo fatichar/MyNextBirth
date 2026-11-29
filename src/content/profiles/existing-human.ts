@@ -5,6 +5,7 @@ export const existingHuman: ContentLifeProfile = {
   slug: "existing-human",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Human on existing Earth",
   summary:
     "You are born human into ordinary modern life — where animal use is often packaged, distant, and normalised.",

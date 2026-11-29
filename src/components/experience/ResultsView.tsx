@@ -2,20 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { apiFinalChoice, CommitResult } from "@/lib/client-api";
+import type { CommitResult } from "@/lib/client-api";
 import { Button } from "@/components/ui/Button";
 import { ShareActions } from "@/components/share/ShareActions";
-import { EARTH_LABELS } from "@/lib/content-types";
-import { formatPercent } from "@/lib/utils";
+import { motion } from "framer-motion";
 import { formatAnimals, reductions, type Consumption } from "@/lib/impact";
 import { PRODUCT_BY_ID } from "@/content/products";
 import { getVariant } from "@/content/experiments";
 import { buildIcs, downloadIcs } from "@/lib/ics";
 
-type FinalResult = Awaited<ReturnType<typeof apiFinalChoice>>;
-
 type Props = {
-  result: FinalResult | null;
   commit: CommitResult | null;
   initial: Consumption | null;
   committed: Consumption | null;
@@ -23,35 +19,13 @@ type Props = {
   onRestart: () => void;
 };
 
-function Bar({ label, pct, tone }: { label: string; pct: number; tone: "existing" | "vegan" }) {
-  return (
-    <div className="space-y-1">
-      <div className="flex justify-between text-sm text-void-300">
-        <span>{label}</span>
-        <span>{formatPercent(pct, 0)}</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-white/10">
-        <div
-          className={
-            tone === "existing"
-              ? "h-full rounded-full bg-earth-existing-light/70"
-              : "h-full rounded-full bg-earth-vegan-light/70"
-          }
-          style={{ width: `${Math.round(pct * 100)}%` }}
-          role="presentation"
-        />
-      </div>
-    </div>
-  );
-}
-
 function useOrigin() {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   return origin;
 }
 
-export function ResultsView({ result, commit, initial, committed, contentVariant, onRestart }: Props) {
+export function ResultsView({ commit, initial, committed, contentVariant, onRestart }: Props) {
   const origin = useOrigin();
   const released = commit?.released ?? 0;
   const reduced = released > 0.005;
@@ -91,22 +65,31 @@ export function ResultsView({ result, commit, initial, committed, contentVariant
     }
   }
 
-  const r = result?.result;
+  const totals = commit?.impactTotals;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-12 px-4 pb-28 animate-fade-up">
       <header className="space-y-4 text-center">
-        <p className="text-sm uppercase tracking-[0.2em] text-dawn-400/70">After this life</p>
-        <h2 className="font-serif text-3xl text-void-50 sm:text-4xl">
-          {reduced
-            ? `You opened the gate for ${formatAnimals(released)} animals.`
-            : "Thank you for living this life."}
-        </h2>
+        {reduced ? (
+          <>
+            <motion.p
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1.2 }}
+              className="font-serif text-7xl tabular-nums text-earth-vegan-light drop-shadow-[0_0_40px_rgba(155,184,168,0.5)] sm:text-8xl"
+            >
+              {formatAnimals(released)}
+            </motion.p>
+            <h2 className="font-serif text-2xl text-void-50 sm:text-4xl">lives walked out of your gate.</h2>
+          </>
+        ) : (
+          <h2 className="font-serif text-3xl text-void-50 sm:text-4xl">Thank you for living this life.</h2>
+        )}
         {reduced && changes.length > 0 && (
           <ul className="mx-auto max-w-md space-y-1 text-sm text-void-300">
             {changes.map((c) => (
               <li key={c.product}>
-                {PRODUCT_BY_ID[c.product].label}: {c.from} → {c.to} servings a week
+                {PRODUCT_BY_ID[c.product].label}: {c.from} → {c.to} {c.to === 1 ? "serving" : "servings"} a week
               </li>
             ))}
           </ul>
@@ -162,47 +145,12 @@ export function ResultsView({ result, commit, initial, committed, contentVariant
         </section>
       )}
 
-      {result?.impactTotals && result.impactTotals.commitmentsWithReduction > 0 && (
+      {totals && totals.commitmentsWithReduction > 0 && (
         <p className="text-center text-void-300">
-          So far, {result.impactTotals.commitmentsWithReduction.toLocaleString("en")}{" "}
-          {result.impactTotals.commitmentsWithReduction === 1 ? "visitor has" : "visitors have"} opened
-          the gate for{" "}
-          <span className="text-earth-vegan-light">
-            {formatAnimals(result.impactTotals.animalsReleased)} animals
-          </span>
-          .
+          Together, {totals.commitmentsWithReduction.toLocaleString("en")}{" "}
+          {totals.commitmentsWithReduction === 1 ? "person has" : "people have"} opened the gate for{" "}
+          <span className="text-earth-vegan-light">{formatAnimals(totals.animalsReleased)} animals</span>.
         </p>
-      )}
-
-      {r && result && (
-        <section className="space-y-6 rounded-3xl border border-white/10 bg-void-900/40 p-6 sm:p-8">
-          <h3 className="font-serif text-2xl text-void-50">Which Earth others chose</h3>
-          <p className="text-sm text-void-400">
-            You chose{" "}
-            <span className="text-void-100">
-              {EARTH_LABELS[r.initialEarth as keyof typeof EARTH_LABELS] ?? r.initialEarth}
-            </span>{" "}
-            first and{" "}
-            <span className="text-void-100">
-              {EARTH_LABELS[r.finalEarth as keyof typeof EARTH_LABELS] ?? r.finalEarth}
-            </span>{" "}
-            after living your assigned life.
-          </p>
-          <div className="space-y-4">
-            <h4 className="text-sm font-medium text-void-200">Before living a life</h4>
-            <Bar label="Existing Earth" pct={result.aggregates.initialChoice.existingPct} tone="existing" />
-            <Bar label="Vegan Earth" pct={result.aggregates.initialChoice.veganPct} tone="vegan" />
-          </div>
-          <div className="space-y-4">
-            <h4 className="text-sm font-medium text-void-200">After living a life</h4>
-            <Bar label="Existing Earth" pct={result.aggregates.finalChoice.existingPct} tone="existing" />
-            <Bar label="Vegan Earth" pct={result.aggregates.finalChoice.veganPct} tone="vegan" />
-          </div>
-          <p className="text-xs text-void-500">
-            Completed journeys: {result.aggregates.totals.journeysCompleted}.{" "}
-            {result.aggregates.disclaimer}
-          </p>
-        </section>
       )}
 
       <div className="flex flex-wrap justify-center gap-3">

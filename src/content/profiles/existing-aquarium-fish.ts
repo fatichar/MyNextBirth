@@ -5,6 +5,7 @@ export const existingAquariumFish: ContentLifeProfile = {
   slug: "existing-aquarium-fish",
   speciesSlug: "fish-aquarium",
   earthType: "EXISTING",
+  active: false,
   title: "Fish in an aquarium",
   summary:
     "You live behind glass for human viewing — in a home tank or public display.",

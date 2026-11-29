@@ -101,6 +101,11 @@ export type ContentLifeProfile = {
   relevanceTags?: string[];
   /** Only used when no lifestyle-matched profile remains */
   isFallback?: boolean;
+  /**
+   * false = never assigned (content kept for later). Defaults to true.
+   * Source of truth for which lives are live; no DB change needed.
+   */
+  active?: boolean;
   /** Products whose consumption creates this life (shown as the causal link). */
   products?: ProductId[];
   /** Bump when the narrative changes materially, so analytics can compare versions. */
@@ -116,15 +121,15 @@ export type ContentSpecies = {
 };
 
 export const EARTH_LABELS: Record<EarthType, string> = {
-  EXISTING: "Existing Earth",
-  VEGAN: "Vegan Earth",
+  EXISTING: "The world as it is",
+  VEGAN: "A world where humans don’t use animals",
 };
 
 export const EARTH_DESCRIPTIONS: Record<EarthType, string> = {
   EXISTING:
-    "The world as it currently exists — with its familiar societies, food systems, industries, and relationships with animals.",
+    "Farms, fishing boats, supermarkets. Everything you know.",
   VEGAN:
-    "A world where humans do not use animals for any purpose - food, clothing, entertainment, transport, or research.",
+    "No farms, no cages, no nets. Animals live their own lives.",
 };
 
 /** "Illustration cue:" paragraphs are art direction for illustrators, never shown to viewers. */

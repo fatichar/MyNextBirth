@@ -42,6 +42,7 @@ export async function submitCommitment(input: {
   consumption: Consumption;
   tryFor30Days: boolean;
   clientEventId?: string;
+  totalDurationMs?: number;
 }) {
   const journey = await prisma.journey.findUnique({
     where: { publicId: input.publicId },
@@ -78,6 +79,21 @@ export async function submitCommitment(input: {
       update: data,
     });
   });
+
+  // The commitment is the last step: it completes the journey.
+  if (journey.status !== "COMPLETED") {
+    await prisma.journey.update({
+      where: { id: journey.id },
+      data: {
+        status: "COMPLETED",
+        completedAt: new Date(),
+        lastActiveAt: new Date(),
+        totalDurationMs: input.totalDurationMs,
+        completionToken: journey.completionToken ?? crypto.randomUUID(),
+      },
+    });
+    await recordEvent({ journeyId: journey.id, type: "JOURNEY_COMPLETED" });
+  }
 
   await recordEvent({
     journeyId: journey.id,
@@ -199,7 +215,7 @@ export async function recordExperienceEvent(input: {
   publicId: string;
   type: "ESCAPE_ATTEMPTED" | "ENCOUNTER_VIEWED" | "ALLY_ANSWERED" | "IMPACT_VIEWED";
   lifeStageId?: string;
-  payload?: { action?: number; answer?: string };
+  payload?: { action?: number; via?: string; answer?: string };
   clientEventId?: string;
 }) {
   const journey = await prisma.journey.findUnique({

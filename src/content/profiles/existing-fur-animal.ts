@@ -5,6 +5,7 @@ export const existingFurAnimal: ContentLifeProfile = {
   slug: "existing-fur-animal",
   speciesSlug: "fur-animal",
   earthType: "EXISTING",
+  active: false,
   title: "Animal raised for fur",
   summary:
     "You are bred for your coat — often in wire cages — until pelting season.",

@@ -5,6 +5,7 @@ export const existingCompanion: ContentLifeProfile = {
   slug: "existing-companion",
   speciesSlug: "companion-animal",
   earthType: "EXISTING",
+  active: false,
   title: "Companion animal",
   summary:
     "You live with humans as a companion — outcomes range from deep care to neglect and shelters.",

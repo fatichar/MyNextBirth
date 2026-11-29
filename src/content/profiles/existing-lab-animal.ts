@@ -5,6 +5,7 @@ export const existingLabAnimal: ContentLifeProfile = {
   slug: "existing-lab-animal",
   speciesSlug: "lab-animal",
   earthType: "EXISTING",
+  active: false,
   title: "Animal used for testing or research",
   summary:
     "You are bred or purchased for laboratories — numbered, caged, and entered into protocols.",

@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Starfield } from "@/components/atmosphere/Starfield";
-import { Button } from "@/components/ui/Button";
+import { motion } from "framer-motion";
 import { EarthChoiceCard } from "./EarthChoiceCard";
 import { SpeciesReveal } from "./SpeciesReveal";
-import { LifeStages } from "./LifeStages";
-import { Reflection } from "./Reflection";
+import { LifeGame } from "@/components/game/LifeGame";
 import { ResultsView } from "./ResultsView";
 import {
   apiAssignLife,
@@ -29,7 +28,6 @@ import { LifestyleQuiz } from "./LifestyleQuiz";
 import { EARTH_DESCRIPTIONS, EARTH_LABELS } from "@/lib/content-types";
 import { deviceClassFromWidth } from "@/lib/utils";
 import type { EarthType } from "@prisma/client";
-import type { apiFinalChoice } from "@/lib/client-api";
 import type { LifestyleAnswers } from "@/lib/lifestyle";
 
 type Phase =
@@ -38,11 +36,8 @@ type Phase =
   | "lifestyle"
   | "reveal"
   | "life"
-  | "reflection"
   | "impact"
   | "results";
-
-type FinalResult = Awaited<ReturnType<typeof apiFinalChoice>>;
 
 /** Incomplete journey that can be resumed after a refresh — never auto-applied on launch. */
 type ResumableJourney = {
@@ -52,8 +47,6 @@ type ResumableJourney = {
   hasLifestyle: boolean;
   lifestyle: LifestyleAnswers | null;
   contentVariant: string | null;
-  /** Final Earth chosen but impact screen not completed yet. */
-  needsImpact: boolean;
   startedAt: number;
 };
 
@@ -61,16 +54,14 @@ export function JourneyExperience() {
   const [phase, setPhase] = useState<Phase>("intro");
   const [publicId, setPublicId] = useState<string | null>(null);
   const [assigned, setAssigned] = useState<AssignedLife | null>(null);
-  const [initialEarth, setInitialEarth] = useState<EarthType | null>(null);
-  const [result, setResult] = useState<FinalResult | null>(null);
+  const [, setInitialEarth] = useState<EarthType | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [soundConsent, setSoundConsent] = useState(false);
   const [resumable, setResumable] = useState<ResumableJourney | null>(null);
   const [lifestyle, setLifestyle] = useState<LifestyleAnswers | null>(null);
   const [contentVariant, setContentVariant] = useState<string | null>(null);
-  const [escapeAttempts, setEscapeAttempts] = useState(0);
-  const [encounterSeen, setEncounterSeen] = useState(false);
+  const [, setEscapeAttempts] = useState(0);
+  const [, setEncounterSeen] = useState(false);
   const [commit, setCommit] = useState<{ result: CommitResult; committed: Consumption } | null>(null);
   const [checkingResume, setCheckingResume] = useState(true);
   const choiceStarted = useRef<number | null>(null);
@@ -95,7 +86,7 @@ export function JourneyExperience() {
         }
         const data = await res.json();
         if (cancelled) return;
-        if (data.status === "COMPLETED" && data.finalEarth && data.hasCommitment) {
+        if (data.hasCommitment) {
           // Finished journeys should not block a fresh start.
           clearJourneyId();
           return;
@@ -107,7 +98,6 @@ export function JourneyExperience() {
           hasLifestyle: Boolean(data.lifestyleAnswers),
           lifestyle: (data.lifestyleAnswers as LifestyleAnswers | null) ?? null,
           contentVariant: (data.contentVariant as string | null) ?? null,
-          needsImpact: Boolean(data.finalEarth) && !data.hasCommitment,
           startedAt: data.startedAt
             ? new Date(data.startedAt).getTime()
             : Date.now(),
@@ -123,6 +113,11 @@ export function JourneyExperience() {
     };
   }, []);
 
+  // Each phase starts at the top of the page.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [phase]);
+
   const begin = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -131,7 +126,6 @@ export function JourneyExperience() {
     setResumable(null);
     setAssigned(null);
     setInitialEarth(null);
-    setResult(null);
     setLifestyle(null);
     setCommit(null);
     setEscapeAttempts(0);
@@ -185,7 +179,7 @@ export function JourneyExperience() {
       // Skip the assignment reveal on resume — they already committed a species.
       setAssigned(resumable.assigned);
       setInitialEarth(resumable.initialEarth);
-      setPhase(resumable.needsImpact ? "impact" : "life");
+      setPhase("life");
     } else if (resumable.initialEarth) {
       setInitialEarth(resumable.initialEarth);
       if (resumable.hasLifestyle) {
@@ -276,7 +270,6 @@ export function JourneyExperience() {
     setPublicId(null);
     setAssigned(null);
     setInitialEarth(null);
-    setResult(null);
     setResumable(null);
     setLifestyle(null);
     setCommit(null);
@@ -301,7 +294,7 @@ export function JourneyExperience() {
         Skip to content
       </a>
 
-      <header className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-4 py-4 sm:px-6">
+      <header className={`absolute left-0 right-0 top-0 z-20 flex items-center justify-between px-4 py-4 sm:px-6 ${phase === "life" ? "hidden" : ""}`}>
         <span className="text-xs font-medium tracking-[0.2em] text-void-400">
           MYNEXTBIRTH
         </span>
@@ -315,68 +308,54 @@ export function JourneyExperience() {
         </nav>
       </header>
 
-      <main
-        id="main"
-        className="relative z-10 flex min-h-[100dvh] flex-col justify-center py-20"
-      >
+      <main id="main" className="relative z-10 flex min-h-[100dvh] flex-col justify-center py-20">
         {phase === "intro" && (
-          <div className="mx-auto max-w-2xl space-y-8 px-4 text-center animate-fade-up">
-            <p className="text-sm uppercase tracking-[0.3em] text-dawn-400/80">
-              Before birth
-            </p>
-            <h1 className="font-serif text-4xl leading-tight text-void-50 sm:text-5xl md:text-6xl">
-              Your next life is about to begin.
-            </h1>
-            <p className="text-lg text-void-300 sm:text-xl">
-              You may choose the kind of Earth on which you will be born.
-            </p>
-            <p className="text-sm text-void-500">
-              An interactive ethical thought experiment. Anonymous. No account
-              required.
-            </p>
-            <div className="flex flex-col items-center gap-4 pt-4">
-              <Button
+          <div className="mx-auto max-w-2xl space-y-10 px-4 text-center">
+            <motion.h1
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1.4 }}
+              className="font-serif text-4xl leading-tight text-void-50 sm:text-6xl md:text-7xl"
+            >
+              Your next life
+              <br />
+              is about to begin.
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1, duration: 1.2 }}
+              className="text-lg text-void-300 sm:text-xl"
+            >
+              You get to choose the world you&apos;re born into.
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1.8, duration: 1 }}
+              className="flex flex-col items-center gap-3"
+            >
+              <motion.button
                 type="button"
-                size="lg"
+                whileTap={{ scale: 0.96 }}
                 onClick={() => void begin()}
                 disabled={loading || checkingResume}
+                className="rounded-full bg-dawn-500 px-10 py-4 text-lg font-medium text-void-950 shadow-[0_0_60px_-10px_rgba(223,155,76,0.7)] hover:bg-dawn-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dawn-300 disabled:opacity-60"
               >
-                {loading
-                  ? "Preparing…"
-                  : resumable
-                    ? "Start from the beginning"
-                    : "I am ready"}
-              </Button>
+                {loading ? "…" : resumable ? "Start again" : "I’m ready"}
+              </motion.button>
               {resumable && (
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  size="md"
                   onClick={continueJourney}
                   disabled={loading}
+                  className="text-sm text-void-400 underline-offset-4 hover:text-void-100 hover:underline"
                 >
-                  {resumable.assigned
-                    ? "Continue your unfinished journey"
-                    : resumable.initialEarth === "EXISTING"
-                      ? "Continue where you left off"
-                      : resumable.initialEarth
-                        ? "Continue where you left off"
-                        : "Continue choosing an Earth"}
-                </Button>
+                  Continue where I left off
+                </button>
               )}
-              <label className="flex max-w-sm cursor-pointer items-start gap-2 text-left text-xs text-void-500">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 rounded border-void-600 bg-void-900"
-                  checked={soundConsent}
-                  onChange={(e) => setSoundConsent(e.target.checked)}
-                />
-                <span>
-                  Enable ambient sound later if available (off by default; never
-                  required)
-                </span>
-              </label>
-            </div>
+              <p className="pt-4 text-xs text-void-500">About 6 minutes · anonymous · no sign-up</p>
+            </motion.div>
             {error && (
               <p className="text-sm text-red-300" role="alert">
                 {error}
@@ -386,40 +365,33 @@ export function JourneyExperience() {
         )}
 
         {phase === "choice" && (
-          <div className="mx-auto max-w-5xl space-y-10 px-4 animate-fade-up">
-            <header className="space-y-3 text-center">
-              <p className="text-sm uppercase tracking-[0.25em] text-dawn-400/70">
-                Choose an Earth
-              </p>
-              <h2 className="font-serif text-3xl text-void-50 sm:text-4xl">
-                Where will you be born?
-              </h2>
-              <p className="mx-auto max-w-xl text-void-400">
-                Both options are real possibilities in this thought experiment.
-                Choose the world you would accept for your next life.
-              </p>
-            </header>
-            <div className="grid gap-6 md:grid-cols-2">
-              <EarthChoiceCard
-                earth="EXISTING"
-                title={EARTH_LABELS.EXISTING}
-                description={EARTH_DESCRIPTIONS.EXISTING}
-                disabled={loading}
-                onSelect={() => void selectEarth("EXISTING")}
-              />
-              <EarthChoiceCard
-                earth="VEGAN"
-                title={EARTH_LABELS.VEGAN}
-                description={EARTH_DESCRIPTIONS.VEGAN}
-                disabled={loading}
-                onSelect={() => void selectEarth("VEGAN")}
-              />
+          <div className="mx-auto w-full max-w-5xl space-y-8 px-4">
+            <motion.h2
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9 }}
+              className="text-center font-serif text-3xl text-void-50 sm:text-5xl"
+            >
+              Where will you be born?
+            </motion.h2>
+            <div className="grid gap-5 md:grid-cols-2">
+              {(["EXISTING", "VEGAN"] as const).map((earth, i) => (
+                <motion.div
+                  key={earth}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 + i * 0.2, duration: 0.8 }}
+                >
+                  <EarthChoiceCard
+                    earth={earth}
+                    title={EARTH_LABELS[earth]}
+                    description={EARTH_DESCRIPTIONS[earth]}
+                    disabled={loading}
+                    onSelect={() => void selectEarth(earth)}
+                  />
+                </motion.div>
+              ))}
             </div>
-            {loading && (
-              <p className="text-center text-sm text-void-400" aria-live="polite">
-                Recording your choice…
-              </p>
-            )}
             {error && (
               <p className="text-center text-sm text-red-300" role="alert">
                 {error}
@@ -437,38 +409,18 @@ export function JourneyExperience() {
         )}
 
         {phase === "reveal" && assigned && (
-          <SpeciesReveal
-            assigned={assigned}
-            onContinue={() => setPhase("life")}
-          />
+          <SpeciesReveal assigned={assigned} onContinue={() => setPhase("life")} />
         )}
 
         {phase === "life" && assigned && publicId && (
-          <LifeStages
+          <LifeGame
             journeyPublicId={publicId}
             assigned={assigned}
             showEncounter={getVariant(contentVariant).encounter}
             consumption={lifestyle?.consumption ?? null}
             onEscapeAttempt={() => setEscapeAttempts((n) => n + 1)}
             onEncounterViewed={() => setEncounterSeen(true)}
-            onContinueToReflection={() => setPhase("reflection")}
-          />
-        )}
-
-        {phase === "reflection" && assigned && publicId && initialEarth && (
-          <Reflection
-            journeyPublicId={publicId}
-            assigned={assigned}
-            initialEarth={initialEarth}
-            journeyStartedAt={journeyStartedAt.current}
-            consumption={lifestyle?.consumption ?? null}
-            ageBracket={lifestyle?.ageBracket}
-            escapeAttempts={escapeAttempts}
-            encounterSeen={encounterSeen}
-            onComplete={(res) => {
-              setResult(res);
-              setPhase("impact");
-            }}
+            onDone={() => setPhase("impact")}
           />
         )}
 
@@ -477,6 +429,7 @@ export function JourneyExperience() {
             journeyPublicId={publicId}
             initial={lifestyle?.consumption ?? {}}
             ageBracket={lifestyle?.ageBracket}
+            journeyStartedAt={journeyStartedAt.current}
             onCommitted={(res, committed) => {
               setCommit({ result: res, committed });
               clearJourneyId();
@@ -487,7 +440,6 @@ export function JourneyExperience() {
 
         {phase === "results" && (
           <ResultsView
-            result={result}
             commit={commit?.result ?? null}
             initial={lifestyle?.consumption ?? null}
             committed={commit?.committed ?? null}
@@ -497,10 +449,7 @@ export function JourneyExperience() {
         )}
       </main>
 
-      {/* soundConsent reserved for future ambient audio */}
-      <span className="sr-only" aria-hidden>
-        {soundConsent ? "Sound consent granted" : "Sound consent not granted"}
-      </span>
+
     </div>
   );
 }

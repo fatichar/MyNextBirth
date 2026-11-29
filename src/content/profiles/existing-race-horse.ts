@@ -5,6 +5,7 @@ export const existingRaceHorse: ContentLifeProfile = {
   slug: "existing-race-horse",
   speciesSlug: "horse",
   earthType: "EXISTING",
+  active: false,
   title: "Racehorse",
   summary:
     "You are bred and trained for racing — early miles, gates, crowds, and uncertain retirement.",

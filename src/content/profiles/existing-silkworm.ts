@@ -5,6 +5,7 @@ export const existingSilkworm: ContentLifeProfile = {
   slug: "existing-silkworm",
   speciesSlug: "silkworm",
   earthType: "EXISTING",
+  active: false,
   title: "Silkworm used for silk",
   summary:
     "You eat mulberry, spin a cocoon, and in conventional silk you die inside it so the thread stays whole.",

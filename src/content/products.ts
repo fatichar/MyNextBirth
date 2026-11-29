@@ -152,18 +152,27 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: "lamb",
-    label: "Lamb, mutton or goat",
+    label: "Mutton, lamb or goat",
     servingHint: "1 serving ≈ 100 g",
     max: 14,
     yields: [meat("sheep", "lamb or goat")],
   },
 ];
 
+/**
+ * Products asked about in the survey and adjustable on the impact screen.
+ * The rest of PRODUCTS stays in the model (factors, /method, old journeys)
+ * but is not asked and always counts as zero for new journeys.
+ */
+export const SURVEY_PRODUCT_IDS: ProductId[] = ["dairy", "chicken", "lamb", "fish"];
+
 export const PRODUCT_IDS = PRODUCTS.map((p) => p.id) as [ProductId, ...ProductId[]];
 
 export const PRODUCT_BY_ID: Record<ProductId, Product> = Object.fromEntries(
   PRODUCTS.map((p) => [p.id, p])
 ) as Record<ProductId, Product>;
+
+export const SURVEY_PRODUCTS: Product[] = SURVEY_PRODUCT_IDS.map((id) => PRODUCT_BY_ID[id]);
 
 export type AnimalInfo = {
   singular: string;

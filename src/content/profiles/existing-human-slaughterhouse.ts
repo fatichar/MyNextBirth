@@ -5,6 +5,7 @@ export const existingHumanSlaughterhouse: ContentLifeProfile = {
   slug: "existing-human-slaughterhouse",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Slaughterhouse worker",
   summary:
     "You are a human on the kill and cut floor — the hidden labour that turns living animals into products.",

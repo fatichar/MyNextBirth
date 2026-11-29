@@ -5,6 +5,7 @@ export const existingTransportHorse: ContentLifeProfile = {
   slug: "existing-transport-horse",
   speciesSlug: "horse",
   earthType: "EXISTING",
+  active: false,
   title: "Horse used for transport or carriage work",
   summary:
     "You pull carriages or carts for tourism, ceremony, or rural haulage.",

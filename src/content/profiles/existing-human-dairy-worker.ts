@@ -5,6 +5,7 @@ export const existingHumanDairyWorker: ContentLifeProfile = {
   slug: "existing-human-dairy-worker",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Dairy farm worker",
   summary:
     "You milk cows, scrape alleys, and live by the parlour clock — often as underpaid essential labour.",

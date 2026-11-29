@@ -5,6 +5,7 @@ export const existingHumanFisher: ContentLifeProfile = {
   slug: "existing-human-fisher",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Fishing industry worker",
   summary:
     "You work decks or processing lines — weather, isolation, and dangerous machinery.",

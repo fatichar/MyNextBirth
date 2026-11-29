@@ -5,6 +5,7 @@ export const existingWoolSheep: ContentLifeProfile = {
   slug: "existing-wool-sheep",
   speciesSlug: "sheep",
   earthType: "EXISTING",
+  active: false,
   title: "Sheep kept for wool",
   summary:
     "You grow a fleece for human clothing; shearing is annual labour, and meat remains the usual end.",

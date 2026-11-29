@@ -30,7 +30,7 @@ export default function AboutPage() {
             Many people picture their future lives as human by default. This
             experience withholds species choice until after you commit to an
             Earth. You answer a few questions about everyday life — including how
-            much of each animal product you eat in a week. On Existing Earth, the
+            much of each animal product you eat in a week. In the world as it is, the
             life you receive is drawn from the lives those habits help create.
             At the end you see how many animals your habits add up to over your
             remaining lifetime, and you can choose to release some of them. The
@@ -65,10 +65,10 @@ export default function AboutPage() {
           <h2 className="font-serif text-2xl text-void-50">How to use it</h2>
           <ol className="list-decimal space-y-2 pl-5 text-void-300">
             <li>Begin in the place before birth.</li>
-            <li>Choose Existing Earth or Vegan Earth.</li>
-            <li>Receive a randomly assigned life for that Earth.</li>
-            <li>Explore life stages at your own pace (text or video).</li>
-            <li>Choose again — retain or change — and see anonymous aggregates.</li>
+            <li>Choose the world as it is, or a world where humans don’t use animals.</li>
+            <li>Tell us roughly what you eat in a week.</li>
+            <li>Live the life you are given, from the inside, a few moments at a time.</li>
+            <li>Wake up, see the animals your plate needs, and choose whether to open the gate for some of them.</li>
           </ol>
         </section>
 

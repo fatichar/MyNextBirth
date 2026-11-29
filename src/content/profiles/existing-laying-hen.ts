@@ -6,6 +6,7 @@ export const existingLayingHen: ContentLifeProfile = {
   slug: "existing-laying-hen",
   speciesSlug: "chicken",
   earthType: "EXISTING",
+  active: false,
   title: "Egg-laying hen",
   summary:
     "You are a hen bred to lay far more eggs than a wild bird — in cages, barns, or aviaries built around the egg belt.",

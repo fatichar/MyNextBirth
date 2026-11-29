@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lifeProfiles } from "@/content/life-profiles";
 import { productsForProfile } from "@/lib/content-registry";
 import { stripIllustrationCues } from "@/lib/content-types";
-import { pickOrder } from "@/components/experience/EncounterScene";
+import { pickOrder } from "@/content/game";
 import { dairyCowInteractions } from "@/content/interactions/dairy-cow";
 import { pigInteractions } from "@/content/interactions/pig";
 import { broilerInteractions } from "@/content/interactions/broiler-chicken";
@@ -72,12 +72,12 @@ describe("content", () => {
 describe("encounter order", () => {
   const enc = dairyCowInteractions["end-of-life"]!.encounter!;
   it("uses the profile product the viewer eats most", () => {
-    expect(pickOrder(enc, ["dairy", "beef"], { dairy: 2, beef: 5 })).toBe("a cheeseburger");
-    expect(pickOrder(enc, ["dairy", "beef"], { dairy: 9, beef: 5 })).toContain("milkshake");
+    expect(pickOrder(enc.consumer, ["dairy", "beef"], { dairy: 2, beef: 5 })).toBe("a cheeseburger");
+    expect(pickOrder(enc.consumer, ["dairy", "beef"], { dairy: 9, beef: 5 })).toContain("milkshake");
   });
   it("falls back to the default order", () => {
-    expect(pickOrder(enc, ["dairy"], { chicken: 4 })).toBe(enc.consumer.defaultOrder);
-    expect(pickOrder(enc, ["dairy"], null)).toBe(enc.consumer.defaultOrder);
+    expect(pickOrder(enc.consumer, ["dairy"], { chicken: 4 })).toBe(enc.consumer.defaultOrder);
+    expect(pickOrder(enc.consumer, ["dairy"], null)).toBe(enc.consumer.defaultOrder);
   });
 });
 

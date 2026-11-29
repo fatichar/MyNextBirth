@@ -5,6 +5,7 @@ export const existingHumanPoultryWorker: ContentLifeProfile = {
   slug: "existing-human-poultry-worker",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Poultry plant or farm worker",
   summary:
     "You catch birds, hang lines, or cut at speed — dust, cold, and repetition.",

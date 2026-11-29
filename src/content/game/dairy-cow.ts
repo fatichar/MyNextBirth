@@ -1,0 +1,177 @@
+import type { GameLife } from "./types";
+
+export const dairyCowGame: GameLife = {
+  slug: "existing-dairy-cow",
+  name: "Dairy cow",
+  scenes: [
+    {
+      id: "womb",
+      stageSlug: "conception",
+      env: "womb",
+      time: "Before",
+      hero: "calf",
+      heroScale: 0.6,
+      lines: [
+        "Warm. Dark. A heartbeat bigger than mine.",
+        "My mother was made pregnant with a steel rod and a straw. So she would make milk.",
+      ],
+    },
+    {
+      id: "born",
+      stageSlug: "birth",
+      env: "barn",
+      time: "Day 1",
+      hero: "calf",
+      heroScale: 0.7,
+      beyond: { kind: "dairyCow" },
+      lines: ["I'm born onto concrete.", "My mother licks me clean. Her milk is why I exist. It isn't for me."],
+    },
+    {
+      id: "taken",
+      stageSlug: "infancy",
+      env: "hutch",
+      time: "Day 3",
+      hero: "calf",
+      heroScale: 0.7,
+      beyond: { kind: "dairyCow", scale: 0.8 },
+      hard: true,
+      lines: ["They carried me away from her this morning.", "I can still hear her calling."],
+      actions: [
+        {
+          label: "Call back to her",
+          move: "call",
+          outcome: "I call until my voice cracks. She answers, again and again. Nobody opens a gate.",
+        },
+        {
+          label: "Push the pen",
+          move: "push",
+          outcome: "The wire bends and springs back. It was built for calves stronger than me.",
+        },
+        {
+          label: "Run to her",
+          move: "run",
+          outcome: "Three steps. Wire. I can smell her on the wind.",
+        },
+      ],
+      aftermath: "After a few days her calling stops. Hers first. Then mine.",
+    },
+    {
+      id: "grow",
+      stageSlug: "growth",
+      env: "barn",
+      time: "Month 14",
+      hero: "dairyCow",
+      crowd: { kind: "dairyCow", count: 4 },
+      lines: ["I grow up indoors, in a row of cows.", "At fourteen months they make me pregnant. The same rod. The same straw."],
+      actions: [
+        {
+          label: "Walk outside",
+          move: "run",
+          outcome: "There is no outside. The barn ends in another barn.",
+        },
+        {
+          label: "Lie down",
+          move: "rest",
+          outcome: "The stall is a little shorter than I am. I fold myself in.",
+        },
+      ],
+      aftermath: "Grass is a smell that comes in on the wind.",
+    },
+    {
+      id: "my-calf",
+      stageSlug: "reproduction",
+      env: "barn",
+      time: "Year 2",
+      hero: "dairyCow",
+      beyond: { kind: "calf", scale: 0.7 },
+      hard: true,
+      lines: ["My first calf is born at night. A daughter.", "By morning she is gone. Now I'm the one calling."],
+      actions: [
+        {
+          label: "Call for her",
+          move: "call",
+          outcome: "I call for days. Somewhere a calf answers. It might be her.",
+        },
+        {
+          label: "Break the gate",
+          move: "push",
+          outcome: "I push until my shoulder is raw. They put a chain on it.",
+        },
+      ],
+      aftermath: "Then the milking starts.",
+    },
+    {
+      id: "milk",
+      stageSlug: "adulthood",
+      env: "parlour",
+      time: "Year 3",
+      hero: "dairyCow",
+      crowd: { kind: "dairyCow", count: 3 },
+      lines: ["Twice a day, the machine.", "Every year: pregnant. Calf taken. Milk. Again."],
+      actions: [
+        {
+          label: "Back out of the stall",
+          move: "turn",
+          outcome: "A bar behind me. Someone shouts. I step back in.",
+        },
+        {
+          label: "Rest",
+          move: "rest",
+          outcome: "My udder is so heavy my legs splay. I'm so tired.",
+        },
+      ],
+      aftermath: "I make ten times the milk a calf would drink. My body is wearing out.",
+    },
+    {
+      id: "truck",
+      stageSlug: "transport",
+      env: "truck",
+      time: "Year 5",
+      hero: "dairyCow",
+      crowd: { kind: "dairyCow", count: 3 },
+      hard: true,
+      lines: ["My milk slows. I'm five. A cow can live twenty.", "One morning, a truck."],
+      actions: [
+        {
+          label: "Push the side",
+          move: "push",
+          outcome: "The slats don't give. Neither does the cow pressed against me.",
+        },
+        { label: "Low", move: "call", outcome: "I low. Every cow on the truck is lowing." },
+      ],
+      aftermath: "Hours of road. No water.",
+    },
+    {
+      id: "gate",
+      stageSlug: "end-of-life",
+      env: "gate",
+      time: "Year 5",
+      hero: "dairyCow",
+      hard: true,
+      lines: ["The truck stops in a queue at a gate.", "Through the slats: a road, a burger place, people with signs."],
+      encounter: {
+        activist: {
+          arrive: "A woman walks along the truck, looking at each face.",
+          act: "She holds a bottle to the gap. Cold water. The first kindness all day.",
+          says: "I'm sorry. I'm so sorry.",
+          prop: "water",
+        },
+        consumer: {
+          arrive: "A man walks over from the burger place with {order}.",
+          says: [
+            "Honestly? I could never give up cheese.",
+            "Everyone eats this. It's just normal.",
+          ],
+          orders: { dairy: "a milkshake", beef: "a cheeseburger" },
+          defaultOrder: "a milky coffee",
+        },
+        voice: {
+          label: "Make a sound",
+          outcome: "I low, softly. She answers me. He smiles and takes a photo.",
+        },
+        closing: "The gate opens. She stays at the fence until she can't see me.",
+      },
+    },
+  ],
+  ending: ["The gate closes behind me.", "I was five years old."],
+};

@@ -64,6 +64,34 @@ export function getContentProfile(slug: string): ContentLifeProfile | undefined 
   return profileBySlug.get(slug);
 }
 
+/** Lives marked `active: false` in content are never assigned. Unknown slugs stay active. */
+export function isProfileActive(slug: string): boolean {
+  return profileBySlug.get(slug)?.active !== false;
+}
+
+/**
+ * Existing Earth: the chance of each life is proportional to the viewer's weekly
+ * servings of the products that create it, so 11 dairy + 2 chicken mostly gives
+ * the dairy cow. Returns null when nothing they eat maps to an active life.
+ */
+export function consumptionWeights(
+  slugs: string[],
+  consumption: Partial<Record<ProductId, number>> | null | undefined
+): Map<string, number> | null {
+  if (!consumption) return null;
+  const weights = new Map<string, number>();
+  for (const slug of slugs) {
+    const content = profileBySlug.get(slug);
+    if (!content) continue;
+    const w = productsForProfile(content).reduce(
+      (sum, id) => sum + Math.max(0, Number(consumption[id] ?? 0) || 0),
+      0
+    );
+    if (w > 0) weights.set(slug, w);
+  }
+  return weights.size > 0 ? weights : null;
+}
+
 export function listContentProfiles(): ContentLifeProfile[] {
   return lifeProfiles;
 }

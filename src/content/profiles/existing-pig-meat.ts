@@ -6,6 +6,7 @@ export const existingPigMeat: ContentLifeProfile = {
   slug: "existing-pig-meat",
   speciesSlug: "pig",
   earthType: "EXISTING",
+  active: false,
   title: "Pig raised for meat",
   summary:
     "You are a pig in industrial or commercial meat production — smart, social, often on concrete and slats.",

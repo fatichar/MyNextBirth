@@ -5,6 +5,7 @@ export const existingZooAnimal: ContentLifeProfile = {
   slug: "existing-zoo-animal",
   speciesSlug: "zoo-animal",
   earthType: "EXISTING",
+  active: false,
   title: "Zoo animal",
   summary:
     "You live on public display — enclosure design, visitor hours, and institutional decisions shape every year.",

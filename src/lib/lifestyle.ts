@@ -284,13 +284,7 @@ export function emptyLifestyleAnswers(): LifestyleAnswers {
   };
 }
 
+/** Only food (sliders) and age are asked now. */
 export function isLifestyleComplete(answers: LifestyleAnswers): boolean {
-  return (
-    (answers.diet.length > 0 || Boolean(answers.consumption)) &&
-    Boolean(answers.ageBracket) &&
-    answers.materials.length > 0 &&
-    answers.entertainment.length > 0 &&
-    answers.animalTesting.length > 0 &&
-    answers.companionAnimals.length > 0
-  );
+  return (answers.diet.length > 0 || Boolean(answers.consumption)) && Boolean(answers.ageBracket);
 }

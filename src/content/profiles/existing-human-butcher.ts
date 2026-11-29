@@ -5,6 +5,7 @@ export const existingHumanButcher: ContentLifeProfile = {
   slug: "existing-human-butcher",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Butcher",
   summary:
     "You cut, bone, and sell animal bodies — skilled work standing on cold floors for hours.",

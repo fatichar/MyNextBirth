@@ -5,6 +5,7 @@ export const existingOx: ContentLifeProfile = {
   slug: "existing-ox",
   speciesSlug: "cattle",
   earthType: "EXISTING",
+  active: false,
   title: "Ox used for draught or labour",
   summary:
     "You are cattle trained to pull ploughs, carts, or loads — a living engine where animal power still shapes the land.",

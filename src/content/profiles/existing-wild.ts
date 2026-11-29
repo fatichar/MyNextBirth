@@ -5,6 +5,7 @@ export const existingWild: ContentLifeProfile = {
   slug: "existing-wild",
   speciesSlug: "wild-terrestrial",
   earthType: "EXISTING",
+  active: false,
   title: "Wild animal on existing Earth",
   summary:
     "You are free-living — subject to nature and to human-altered landscapes, but not farmed as stock.",

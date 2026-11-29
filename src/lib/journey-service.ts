@@ -18,7 +18,11 @@ import {
   dietFromConsumption,
   type LifestyleAnswers,
 } from "./lifestyle";
-import { hydrateLifeProfileFromSource } from "./content-registry";
+import {
+  consumptionWeights,
+  hydrateLifeProfileFromSource,
+  isProfileActive,
+} from "./content-registry";
 import { pickVariant } from "@/content/experiments";
 import { PRODUCT_IDS, type ProductId } from "@/content/products";
 import type { Encounter, EscapeMoment } from "./content-types";
@@ -292,7 +296,26 @@ export async function assignLife(input: {
 
   const env = getServerEnv();
   const rng = getAssignmentRng(env.ASSIGNMENT_SEED);
-  const selected = assignLifeProfile(profiles, earth, rng, activeTags);
+  const active = profiles.filter((p) => isProfileActive(p.slug));
+  const pool = active.length > 0 ? active : profiles;
+  // Existing Earth: weight by the viewer's own servings of each life's products.
+  const weights =
+    earth === "EXISTING"
+      ? consumptionWeights(
+          pool.map((p) => p.slug),
+          lifestylePayload.consumption
+        )
+      : null;
+  const selected = weights
+    ? assignLifeProfile(
+        pool
+          .filter((p) => weights.has(p.slug))
+          .map((p) => ({ ...p, weight: weights.get(p.slug)!, isFallback: false })),
+        earth,
+        rng,
+        null
+      )
+    : assignLifeProfile(pool, earth, rng, activeTags);
 
   await prisma.$transaction(async (tx) => {
     await tx.journey.update({

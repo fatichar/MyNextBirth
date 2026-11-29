@@ -5,6 +5,7 @@ export const existingHumanFurWorker: ContentLifeProfile = {
   slug: "existing-human-fur-worker",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Fur farm or fur-processing worker",
   summary:
     "You feed caged fur animals or process pelts in a shrinking, contested industry.",

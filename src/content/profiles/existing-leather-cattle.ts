@@ -5,6 +5,7 @@ export const existingLeatherCattle: ContentLifeProfile = {
   slug: "existing-leather-cattle",
   speciesSlug: "cattle",
   earthType: "EXISTING",
+  active: false,
   title: "Animal whose skin is used for leather",
   summary:
     "You live a meat or dairy production life; your skin becomes leather in the same chain.",

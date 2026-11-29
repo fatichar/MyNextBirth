@@ -5,6 +5,7 @@ export const existingGoat: ContentLifeProfile = {
   slug: "existing-goat",
   speciesSlug: "goat",
   earthType: "EXISTING",
+  active: false,
   title: "Goat in a production system",
   summary:
     "You are a goat kept for milk, meat, or fibre in commercial or smallholder systems.",

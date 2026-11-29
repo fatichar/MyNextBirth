@@ -13,6 +13,7 @@ export const existingLamb: ContentLifeProfile = {
   geographicHint: "commercial sheep meat systems",
   weight: 55,
   relevanceTags: ["diet.meat"],
+  products: ["lamb"],
   stages: stagesForFarmed("lamb", "sheep meat", {
     birth: `You are born on pasture or in a lambing shed in cold seasons. Your mother licks you dry; you stand and suckle. Farmers mark, tag, and sometimes dock tails or castrate males according to local practice. Twin and triplet births are common; weaker lambs may not survive the first nights.
 

@@ -33,8 +33,9 @@ export const earthChoiceSchema = z.object({
   clientEventId: z.string().max(100).optional(),
 });
 
+/** No longer asked; accepted (and defaulted to empty) for older clients. */
 const multiWithNone = (values: [string, ...string[]], max: number) =>
-  z.array(z.enum(values as [string, ...string[]])).min(1).max(max);
+  z.array(z.enum(values as [string, ...string[]])).max(max).default([]);
 
 export const lifestyleAnswersSchema = z.object({
   diet: z
@@ -100,6 +101,7 @@ export const commitSchema = z.object({
   consumption: consumptionSchema,
   tryFor30Days: z.boolean(),
   clientEventId: z.string().max(100).optional(),
+  totalDurationMs: z.number().int().min(0).max(86_400_000).optional(),
 });
 
 export const shareEventSchema = z.object({
@@ -123,6 +125,8 @@ export const experienceEventSchema = z.object({
   payload: z
     .object({
       action: z.number().int().min(0).max(20).optional(),
+      /** Escape tried by moving into the barrier rather than with a button. */
+      via: z.enum(["button", "tap"]).optional(),
       answer: z.enum(["animal", "unsure", "consumer"]).optional(),
     })
     .strict()

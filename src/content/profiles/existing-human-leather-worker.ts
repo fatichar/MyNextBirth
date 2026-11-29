@@ -5,6 +5,7 @@ export const existingHumanLeatherWorker: ContentLifeProfile = {
   slug: "existing-human-leather-worker",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Leather industry worker",
   summary:
     "You work in tanning or finishing — chemicals, wet floors, hides becoming fashion and upholstery.",

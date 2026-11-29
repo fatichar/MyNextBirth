@@ -219,12 +219,14 @@ export type CommitResult = {
   totalBefore: number;
   totalAfter: number;
   released: number;
+  impactTotals: { commitmentsWithReduction: number; animalsReleased: number } | null;
 };
 
 export async function apiCommit(params: {
   journeyPublicId: string;
   consumption: Consumption;
   tryFor30Days: boolean;
+  totalDurationMs?: number;
 }) {
   return postJson<CommitResult>("/api/journey/commit", {
     ...params,
@@ -243,7 +245,7 @@ export function apiExperienceEvent(params: {
   journeyPublicId: string;
   type: ExperienceEventType;
   lifeStageId?: string;
-  payload?: { action?: number; answer?: "animal" | "unsure" | "consumer" };
+  payload?: { action?: number; via?: "button" | "tap"; answer?: "animal" | "unsure" | "consumer" };
 }) {
   return postJson<{ ok: boolean }>("/api/journey/event", {
     ...params,

@@ -5,6 +5,7 @@ export const existingHumanLabTech: ContentLifeProfile = {
   slug: "existing-human-lab-tech",
   speciesSlug: "human",
   earthType: "EXISTING",
+  active: false,
   title: "Laboratory animal care or testing worker",
   summary:
     "You care for research animals or assist procedures — clean rooms and moral weight.",
